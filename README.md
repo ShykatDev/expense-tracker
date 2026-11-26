@@ -25,7 +25,8 @@ It's a web app you install on your home screen (PWA). **Sign in with Google** an
 - **Spending chart** by day, week or month, compared with the period before.
 - **Accounts**: the balance of each account (Cash, bKash, bank…), shown once you have more than one.
 - **Spent by category**: one compact list with a share bar per category; small ones fold into "Other".
-- **Spending calendar**: each day shaded by how much you spent.
+- **Spending calendar**: each day shaded by how much you spent. Tap a day to see its entries; **hold a day** to add an entry dated to it.
+- **Can I afford it?**: type a price (and optionally a category) to see what buying it now does to this month's savings, each goal's estimated date and that category's budget.
 - **Recurring due**, **budget alerts** (categories at 80%+ of their limit) and a **monthly recap** in the first week of each month.
 - **Today**: what you've added today; History has the rest.
 - A **month picker** to look back at earlier months.
@@ -63,6 +64,7 @@ It's a web app you install on your home screen (PWA). **Sign in with Google** an
 - **Filters**: expense/income, date range, account, category and an amount range.
 - The totals at the top follow the filters, so it doubles as a *"how much did I spend on X?"* calculator.
 - Tap an entry to edit it. Deleting shows an **Undo** toast instead of a confirmation.
+- **Swipe** an entry left to delete it, or right to add it again today (handy for daily coffee or bus fare). This works on Home's *Today* list and the calendar's day sheet too.
 
 </td>
   </tr>
@@ -82,6 +84,7 @@ Something you're saving up for, like a PS5 or AirPods.
 - **Priority**: drag goals into order, and each shows an **"At this pace"** date.
 - **Price changes** are kept, e.g. "↓ ৳4,000 since added".
 - **Completing**: bought with savings (recorded as an expense) or a gift. Completed goals open a details sheet and can be reopened.
+- **Can I afford it?** at the bottom checks a price against your goals before you buy.
 
 </td>
   </tr>
@@ -115,6 +118,7 @@ Something you're saving up for, like a PS5 or AirPods.
 - **Sign in with Google** (no passwords), or **Skip for now** to use the app as a guest, with data only on this device. Signing in later uploads what you saved as a guest.
 - **Accounts**: Cash plus your own (bKash, Nagad, Rocket, banks, cards) with **real provider logos**, opening balances and live balances. **Transfers** move money between accounts without counting as income or spending.
 - **Categories**: built-in plus custom ones (name and icon), show/hide, and **monthly limits** per category.
+- **Haptics**: a light tap for swipes, saves, budget warnings and completed goals (Android vibration; on iPhone, iOS 18+). Can be turned off.
 - **Install app**: a step-by-step guide for iPhone and Android.
 - **Reset all data**, and **Delete my account**, which removes your account and everything synced to it.
 

@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import * as React from "react";
 
 import { GlowBorder } from "@/components/ui/glow-border";
+import { haptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
 
 interface Route {
@@ -215,7 +216,7 @@ function useNavScrub({
     if (next !== lastIndex.current) {
       lastIndex.current = next;
       // A tiny tick per tab crossed, where the device supports it.
-      navigator.vibrate?.(6);
+      haptic("tick");
     }
   }
 

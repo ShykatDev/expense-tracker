@@ -19,8 +19,9 @@ import { findBudgetAlerts } from "@/lib/budget-alerts";
 
 import { usePublishBalance } from "./balance-summary-store";
 import { AccountBalances } from "./account-balances";
+import { AffordCheckCard } from "./afford-check";
 import { BudgetAlerts } from "./budget-alerts";
-import { useDeleteTransaction } from "./use-delete-transaction";
+import { useTransactionActions } from "./use-transaction-actions";
 import { DashboardHero } from "./dashboard-hero";
 import { ExpandableSheet } from "@/components/layout/expandable-sheet";
 import { MonthlyRecap } from "./monthly-recap";
@@ -205,7 +206,7 @@ function DashboardContent({
   const router = useRouter();
   const { categories } = useCategories();
   const { targets } = useTargets();
-  const deleteTransaction = useDeleteTransaction();
+  const transactionActions = useTransactionActions();
 
   const allCustomCategories = React.useMemo(
     () => [...categories.income, ...categories.expense],
@@ -280,6 +281,8 @@ function DashboardContent({
             {/* Balance per account; hidden while Cash is the only one. */}
             <AccountBalances />
 
+            <AffordCheckCard />
+
             <SpentCategories
               transactions={monthTransactions}
               customCategories={allCustomCategories}
@@ -312,10 +315,7 @@ function DashboardContent({
                 transactions={todayTransactions}
                 showDayHeaders={false}
                 customCategories={allCustomCategories}
-                onEdit={(transaction) =>
-                  router.push(`/transaction?edit=${transaction.id}`)
-                }
-                onDelete={deleteTransaction}
+                {...transactionActions}
                 emptyMessage="Nothing added today yet."
               />
             </SheetSection>

@@ -7,6 +7,7 @@ import {
   RotateCw,
   Trash2,
   Smartphone,
+  Vibrate,
 } from "lucide-react";
 import Link from "next/link";
 import * as React from "react";
@@ -40,6 +41,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { HoldButton } from "@/components/ui/hold-button";
+import { Switch } from "@/components/ui/switch";
 import { deleteAllAccountsAction } from "@/app/actions/accounts";
 import { deleteAllCategoriesAction } from "@/app/actions/categories";
 import { deleteAllGoalsAction } from "@/app/actions/goals";
@@ -47,6 +49,12 @@ import { deleteAllRecurringAction } from "@/app/actions/recurring";
 import { deleteAllTargetsAction } from "@/app/actions/targets";
 import { deleteAllTransactionsAction } from "@/app/actions/transactions";
 import { clearGoalImages } from "@/lib/goal-images";
+import {
+  haptic,
+  hapticsEnabled,
+  setHapticsEnabled,
+  subscribeHapticsSetting,
+} from "@/lib/haptics";
 import { cn } from "@/lib/utils";
 
 /** Every key this app writes starts with this, so a reset can find them all. */
@@ -84,6 +92,15 @@ export function SettingsView({
 
 
   const [reloading, setReloading] = React.useState(false);
+
+  // The preference lives in this device's localStorage (on until turned off).
+  const haptics = React.useSyncExternalStore(subscribeHapticsSetting, hapticsEnabled, () => true);
+
+  function handleHapticsChange(next: boolean) {
+    setHapticsEnabled(next);
+    // A sample, so turning it on says what it feels like.
+    if (next) haptic("success");
+  }
   const [installOpen, setInstallOpen] = React.useState(false);
 
   // An installed web app has no browser reload button or pull-to-refresh,
@@ -189,6 +206,18 @@ export function SettingsView({
 
             <SheetSection title="App">
               <Card className="gap-0 py-1">
+                <label className="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white/8">
+                    <Vibrate className="size-4 text-white" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm text-white/85">Haptics</span>
+                    <span className="block text-xs text-white/50">
+                      A light tap for swipes, saves and budget warnings
+                    </span>
+                  </span>
+                  <Switch checked={haptics} onCheckedChange={handleHapticsChange} />
+                </label>
                 <button
                   type="button"
                   onClick={handleReload}

@@ -159,6 +159,7 @@ export function ExpandableSheet({
     const scroller = scrollerRef.current;
     if (!sheet || !scroller) return;
 
+    let startX = 0;
     let startY = 0;
     let startOffset = 0;
     let lastY = 0;
@@ -168,6 +169,7 @@ export function ExpandableSheet({
     let dragging = false;
 
     const onStart = (event: TouchEvent) => {
+      startX = event.touches[0].clientX;
       startY = lastY = event.touches[0].clientY;
       lastT = event.timeStamp;
       startOffset = offsetRef.current;
@@ -181,8 +183,15 @@ export function ExpandableSheet({
       const dy = y - startY;
 
       if (!decided) {
-        if (Math.abs(dy) < 6) return;
+        const dx = event.touches[0].clientX - startX;
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < 6) return;
         decided = true;
+        // Mostly sideways: a row being swiped (see TransactionHistory), not
+        // the sheet. Same threshold and rule as the row, so they agree.
+        if (Math.abs(dx) > Math.abs(dy)) {
+          dragging = false;
+          return;
+        }
         // Expanded, the sheet only drags down when its content is already
         // scrolled to the top; otherwise the content scrolls as normal.
         dragging = expandedRef.current ? scroller.scrollTop <= 0 && dy > 0 : true;

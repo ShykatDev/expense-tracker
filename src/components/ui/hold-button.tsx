@@ -2,6 +2,7 @@
 
 import * as React from "react";
 
+import { haptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
 
 /** How long the button has to be held. */
@@ -73,7 +74,7 @@ export function HoldButton({
       }
       frame.current = null;
       setHolding(false);
-      navigator.vibrate?.(30);
+      haptic("heavy");
       onConfirm();
     };
     frame.current = requestAnimationFrame(tick);

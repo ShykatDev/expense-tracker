@@ -13,7 +13,7 @@ import { SheetToggle } from "@/components/layout/app-shell";
 import { AccountSheet } from "@/components/transaction/account-sheet";
 import { CategorySheet } from "@/components/transaction/category-sheet";
 import { DateStrip } from "@/components/transaction/date-strip";
-import { AmountInput, formatAmount } from "@/components/ui/amount-input";
+import { AmountInput, formatAmount, sanitizeAmount } from "@/components/ui/amount-input";
 import { useKeyboardInset } from "@/hooks/use-keyboard-inset";
 import {
   applySavedTransaction,
@@ -30,6 +30,7 @@ import {
   type Transaction,
   type TransactionType,
 } from "@/lib/transactions";
+import { haptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
 
 /** How many "add again" chips to offer. */
@@ -51,6 +52,22 @@ function startOfDay(time: number) {
   const date = new Date(time);
   date.setHours(0, 0, 0, 0);
   return date.getTime();
+}
+
+/** How far ahead a `?date=` may be; matches the date strip's two days. */
+const MAX_DAYS_AHEAD = 2;
+
+/**
+ * A `?date=YYYY-MM-DD` (local) from the spending calendar, as the start of
+ * that day. Null when missing, malformed, or too far in the future.
+ */
+function parseDateParam(value: string | null) {
+  const match = value?.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return null;
+  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  if (Number.isNaN(date.getTime()) || date.getDate() !== Number(match[3])) return null;
+  const latest = startOfDay(Date.now()) + MAX_DAYS_AHEAD * 86_400_000;
+  return date.getTime() > latest ? null : date.getTime();
 }
 
 /** Puts the time of day from `timeSource` onto the calendar day of `day`. */
@@ -112,9 +129,17 @@ export function TransactionEntry() {
   );
 
   const [type, setType] = React.useState<TransactionType>(initialType);
-  const [amount, setAmount] = React.useState("");
-  const [categoryLabel, setCategoryLabel] = React.useState<string | null>(null);
-  const [date, setDate] = React.useState(() => startOfDay(Date.now()));
+  // A new entry can arrive prefilled: `date` from the spending calendar,
+  // `amount` and `category` from "Can I afford it?".
+  const [amount, setAmount] = React.useState(() =>
+    editId ? "" : sanitizeAmount(searchParams.get("amount") ?? ""),
+  );
+  const [categoryLabel, setCategoryLabel] = React.useState<string | null>(() =>
+    editId ? null : searchParams.get("category")?.trim() || null,
+  );
+  const [date, setDate] = React.useState(
+    () => (editId ? null : parseDateParam(searchParams.get("date"))) ?? startOfDay(Date.now()),
+  );
   const [sheetOpen, setSheetOpen] = React.useState(false);
   const [note, setNote] = React.useState("");
   const [noteOpen, setNoteOpen] = React.useState(false);
@@ -229,6 +254,7 @@ export function TransactionEntry() {
         targets,
         customCategories: [...categories.income, ...categories.expense],
       });
+      haptic(crossings.length > 0 ? "warning" : "success");
       for (const crossing of crossings) {
         const show = crossing.threshold === 100 ? toast.error : toast.warning;
         // Error toasts stay until dismissed by default; let this one go.

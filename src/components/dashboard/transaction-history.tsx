@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDownRight, ArrowUpRight, Pencil, Trash2 } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, CopyPlus, Pencil, Trash2 } from "lucide-react";
 import * as React from "react";
 import { createElement } from "react";
 
@@ -16,6 +16,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { resolveCategoryIcon } from "@/lib/categories";
+import { haptic } from "@/lib/haptics";
 import {
   formatCurrency,
   groupTransactionsByDay,
@@ -53,13 +54,15 @@ function CategoryIcon({
 /**
  * Transactions grouped by day. Each row is one tap target that opens a small
  * sheet with the details and the edit / delete actions, so the list itself
- * stays as clean as the rest of the dashboard.
+ * stays as clean as the rest of the dashboard. Rows also swipe: left to
+ * delete, right to copy the entry to today (when `onDuplicate` is given).
  */
 export function TransactionHistory({
   transactions,
   customCategories = [],
   onEdit,
   onDelete,
+  onDuplicate,
   emptyMessage = "No entries for this period yet.",
   showDayHeaders = true,
 }: {
@@ -67,6 +70,8 @@ export function TransactionHistory({
   customCategories?: CustomCategory[];
   onEdit: (transaction: Transaction) => void;
   onDelete: (transaction: Transaction) => void;
+  /** Copies the entry to today; enables swipe-right and the sheet button. */
+  onDuplicate?: (transaction: Transaction) => void;
   emptyMessage?: string;
   /** Off where the section title already names the day (Home's "Today"). */
   showDayHeaders?: boolean;
@@ -108,6 +113,8 @@ export function TransactionHistory({
                   transaction={transaction}
                   customCategories={customCategories}
                   onSelect={() => setSelected(transaction)}
+                  onSwipeDelete={() => onDelete(transaction)}
+                  onSwipeDuplicate={onDuplicate && (() => onDuplicate(transaction))}
                 />
               ))}
             </Card>
@@ -129,6 +136,13 @@ export function TransactionHistory({
           setSelected(null);
           onDelete(transaction);
         }}
+        onDuplicate={
+          onDuplicate &&
+          ((transaction) => {
+            setSelected(null);
+            onDuplicate(transaction);
+          })
+        }
       />
     </div>
   );
@@ -144,59 +158,227 @@ function useAccountLabel(transaction: Transaction | null) {
   return getAccount(transaction.accountId).name;
 }
 
+/** How far a row has to travel before letting go triggers its action. */
+const SWIPE_TRIGGER_PX = 96;
+/**
+ * Movement before a touch counts as a swipe or a scroll. It matches the Home
+ * sheet's drag (see ExpandableSheet), and so does the rule — sideways wins
+ * only when the finger moved more across than down — so the row and the
+ * sheet always agree on who owns a gesture.
+ */
+const SWIPE_DECIDE_PX = 6;
+
+/**
+ * Horizontal swipe on a row, driven by pointer events that write the
+ * transform straight to the DOM (no React render per move). `touch-action:
+ * pan-y` keeps vertical scrolling native. Crossing the trigger distance
+ * ticks once, and the action runs on release.
+ */
+function useRowSwipe({
+  onLeft,
+  onRight,
+}: {
+  onLeft: () => void;
+  onRight?: () => void;
+}) {
+  const contentRef = React.useRef<HTMLButtonElement>(null);
+  const actionRef = React.useRef<HTMLDivElement>(null);
+  const gesture = React.useRef<{
+    id: number;
+    x: number;
+    y: number;
+    mode: "pending" | "swipe" | "scroll";
+    armed: boolean;
+    dx: number;
+  } | null>(null);
+  /** The click that follows a swipe's pointerup must not open the sheet. */
+  const swallowClickUntil = React.useRef(0);
+
+  const paint = (dx: number, animate: boolean) => {
+    const content = contentRef.current;
+    const action = actionRef.current;
+    if (!content || !action) return;
+    content.style.transition = animate ? "transform 220ms cubic-bezier(0.32,0.72,0,1)" : "none";
+    content.style.transform = dx === 0 ? "" : `translate3d(${dx}px,0,0)`;
+    // On the way back (dx 0) the layer keeps its side and closes towards
+    // it, instead of flipping colour or anchor mid-animation.
+    if (dx !== 0) action.dataset.side = dx < 0 ? "delete" : "duplicate";
+    const fromRight = action.dataset.side === "delete";
+    action.dataset.armed = String(Math.abs(dx) >= SWIPE_TRIGGER_PX);
+    // Rows are translucent, so the action layer is clipped to the gap the
+    // row leaves behind rather than hidden under an opaque row.
+    action.style.transition = animate ? "clip-path 220ms cubic-bezier(0.32,0.72,0,1)" : "none";
+    action.style.clipPath = fromRight
+      ? `inset(0 0 0 calc(100% - ${Math.abs(dx)}px))`
+      : `inset(0 calc(100% - ${Math.abs(dx)}px) 0 0)`;
+  };
+
+  const reset = (animate = true) => {
+    gesture.current = null;
+    paint(0, animate);
+  };
+
+  const handlers = {
+    onPointerDown(event: React.PointerEvent<HTMLButtonElement>) {
+      if (event.pointerType === "mouse" && event.button !== 0) return;
+      gesture.current = {
+        id: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        mode: "pending",
+        armed: false,
+        dx: 0,
+      };
+    },
+    onPointerMove(event: React.PointerEvent<HTMLButtonElement>) {
+      const g = gesture.current;
+      if (!g || g.id !== event.pointerId || g.mode === "scroll") return;
+      let dx = event.clientX - g.x;
+      const dy = event.clientY - g.y;
+
+      if (g.mode === "pending") {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < SWIPE_DECIDE_PX) return;
+        if (Math.abs(dx) <= Math.abs(dy)) {
+          g.mode = "scroll";
+          return;
+        }
+        g.mode = "swipe";
+        event.currentTarget.setPointerCapture(event.pointerId);
+      }
+
+      // No duplicate action: a right swipe only gives a little.
+      if (dx > 0 && !onRight) dx = dx / 6;
+      // Past the trigger, resist instead of following 1:1.
+      const abs = Math.abs(dx);
+      if (abs > SWIPE_TRIGGER_PX) {
+        dx = Math.sign(dx) * (SWIPE_TRIGGER_PX + (abs - SWIPE_TRIGGER_PX) / 3);
+      }
+      g.dx = dx;
+
+      const armed = Math.abs(dx) >= SWIPE_TRIGGER_PX && (dx < 0 || !!onRight);
+      if (armed !== g.armed) {
+        g.armed = armed;
+        if (armed) haptic("tick");
+      }
+      paint(dx, false);
+    },
+    onPointerUp(event: React.PointerEvent<HTMLButtonElement>) {
+      const g = gesture.current;
+      if (!g || g.id !== event.pointerId) return;
+      if (g.mode !== "swipe") {
+        gesture.current = null;
+        return;
+      }
+      swallowClickUntil.current = event.timeStamp + 400;
+      const { armed, dx } = g;
+      reset();
+      if (!armed) return;
+      if (dx < 0) onLeft();
+      else onRight?.();
+    },
+    onPointerCancel() {
+      reset();
+    },
+    onClickCapture(event: React.MouseEvent<HTMLButtonElement>) {
+      if (event.timeStamp < swallowClickUntil.current) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    },
+  };
+
+  return { contentRef, actionRef, handlers };
+}
+
 function TransactionRow({
   transaction,
   customCategories,
   onSelect,
+  onSwipeDelete,
+  onSwipeDuplicate,
 }: {
   transaction: Transaction;
   customCategories: CustomCategory[];
   onSelect: () => void;
+  onSwipeDelete: () => void;
+  onSwipeDuplicate?: () => void;
 }) {
   const isIncome = transaction.type === "income";
   const time = formatTime(transaction.createdAt);
   const accountLabel = useAccountLabel(transaction);
+  const { contentRef, actionRef, handlers } = useRowSwipe({
+    onLeft: onSwipeDelete,
+    onRight: onSwipeDuplicate,
+  });
 
   return (
-    <button
-      type="button"
-      onClick={onSelect}
-      className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-white/4 active:bg-white/6"
-      aria-label={`${transaction.category}, ${isIncome ? "income" : "expense"} ${formatCurrency(transaction.amount)}${transaction.note ? `, ${transaction.note}` : ""}. Show actions`}
-    >
-      <span
+    <div className="relative overflow-hidden">
+      {/* Revealed under the row as it slides; colours come from data-side
+          and brighten once data-armed says letting go will act. */}
+      <div
+        ref={actionRef}
+        aria-hidden="true"
+        data-side="none"
+        data-armed="false"
+        style={{ clipPath: "inset(0 100% 0 0)" }}
         className={cn(
-          "relative flex size-10 shrink-0 items-center justify-center rounded-full",
-          "bg-white/8", isIncome ? "text-emerald-300" : "text-rose-300",
+          "group/swipe absolute inset-0 flex items-center justify-between px-5 text-xs font-medium",
+          "data-[side=delete]:bg-rose-500/15 data-[side=delete]:text-rose-200 data-[side=delete]:data-[armed=true]:bg-rose-500 data-[side=delete]:data-[armed=true]:text-white",
+          "data-[side=duplicate]:bg-emerald-500/15 data-[side=duplicate]:text-emerald-200 data-[side=duplicate]:data-[armed=true]:bg-emerald-500 data-[side=duplicate]:data-[armed=true]:text-emerald-950",
         )}
       >
-        <CategoryIcon
-          transaction={transaction}
-          customCategories={customCategories}
-          className="size-4"
-        />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm text-white">{transaction.category}</span>
-        {transaction.note && (
-          <span className="block truncate text-xs text-white/65">{transaction.note}</span>
-        )}
-        <span className="block truncate text-xs text-white/50">
-          {isIncome ? "Income" : "Expense"}
-          {time && ` · ${time}`}
-          {accountLabel && ` · ${accountLabel}`}
+        <span className="flex items-center gap-1.5 group-data-[side=delete]/swipe:invisible">
+          <CopyPlus className="size-4" />
+          Add again today
         </span>
-      </span>
-      <span
-        className={cn(
-          "shrink-0 text-sm font-medium tabular-nums",
-          "text-white",
-        )}
+        <span className="flex items-center gap-1.5 group-data-[side=duplicate]/swipe:invisible">
+          Delete
+          <Trash2 className="size-4" />
+        </span>
+      </div>
+
+      <button
+        ref={contentRef}
+        type="button"
+        onClick={onSelect}
+        {...handlers}
+        className="relative flex w-full touch-pan-y items-center gap-3 px-4 py-2.5 text-left transition-colors select-none [-webkit-touch-callout:none] hover:bg-white/4 active:bg-white/6"
+        aria-label={`${transaction.category}, ${isIncome ? "income" : "expense"} ${formatCurrency(transaction.amount)}${transaction.note ? `, ${transaction.note}` : ""}. Show actions`}
       >
-        {isIncome && "+"}
-        {formatCurrency(transaction.amount)}
-      </span>
-    </button>
+        <span
+          className={cn(
+            "relative flex size-10 shrink-0 items-center justify-center rounded-full",
+            "bg-white/8", isIncome ? "text-emerald-300" : "text-rose-300",
+          )}
+        >
+          <CategoryIcon
+            transaction={transaction}
+            customCategories={customCategories}
+            className="size-4"
+          />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm text-white">{transaction.category}</span>
+          {transaction.note && (
+            <span className="block truncate text-xs text-white/65">{transaction.note}</span>
+          )}
+          <span className="block truncate text-xs text-white/50">
+            {isIncome ? "Income" : "Expense"}
+            {time && ` · ${time}`}
+            {accountLabel && ` · ${accountLabel}`}
+          </span>
+        </span>
+        <span
+          className={cn(
+            "shrink-0 text-sm font-medium tabular-nums",
+            "text-white",
+          )}
+        >
+          {isIncome && "+"}
+          {formatCurrency(transaction.amount)}
+        </span>
+      </button>
+    </div>
   );
 }
 
@@ -206,12 +388,14 @@ function TransactionSheet({
   onOpenChange,
   onEdit,
   onDelete,
+  onDuplicate,
 }: {
   transaction: Transaction | null;
   customCategories: CustomCategory[];
   onOpenChange: (open: boolean) => void;
   onEdit: (transaction: Transaction) => void;
   onDelete: (transaction: Transaction) => void;
+  onDuplicate?: (transaction: Transaction) => void;
 }) {
   // Keep the last transaction around while the sheet animates closed.
   const [shown, setShown] = React.useState(transaction);
@@ -272,7 +456,18 @@ function TransactionSheet({
                 <Trash2 />
                 Delete
               </Button>
+              {onDuplicate && (
+                <Button variant="outline" size="lg" onClick={() => onDuplicate(shown)}>
+                  <CopyPlus />
+                  Add again today
+                </Button>
+              )}
             </DialogFooter>
+            {onDuplicate && (
+              <p className="-mt-2 text-center text-[11px] text-white/40">
+                Tip: swipe a row left to delete, right to add it again today
+              </p>
+            )}
           </>
         )}
       </DialogContent>

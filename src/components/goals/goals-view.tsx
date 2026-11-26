@@ -18,6 +18,7 @@ import {
 import * as React from "react";
 import { toast } from "@yusufceng1z/ding-react";
 
+import { AffordCheckCard } from "@/components/dashboard/afford-check";
 import { useMonthNav } from "@/components/dashboard/navbar";
 import { useTransactions } from "@/components/dashboard/transactions-provider";
 import { GoalCompleteDialog } from "@/components/goals/goal-complete-dialog";
@@ -70,6 +71,7 @@ import {
 } from "@/lib/goals";
 import { computeSavings } from "@/lib/savings";
 import { undoToast } from "@/lib/undo-toast";
+import { haptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
 import { formatCurrency, isWithinDateRange } from "@/lib/transactions";
 import { ProgressBar } from "@/components/ui/progress-bar";
@@ -267,6 +269,7 @@ export function GoalsView() {
     }
 
     setSparkle((count) => count + 1);
+    haptic("success");
     setCompleting(null);
   }
 
@@ -290,6 +293,7 @@ export function GoalsView() {
           </AppHero>
         }
         details={
+          <>
           <SheetSection
             title="Your goals"
             subtitle={
@@ -452,6 +456,10 @@ export function GoalsView() {
             </div>
           )}
           </SheetSection>
+
+          {/* Weigh a purchase against these goals before making it. */}
+          {activeCount > 0 && <AffordCheckCard />}
+          </>
         }
       />
 

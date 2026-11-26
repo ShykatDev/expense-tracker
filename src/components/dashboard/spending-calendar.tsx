@@ -1,10 +1,90 @@
 "use client";
 
+import { Plus } from "lucide-react";
+import { useRouter } from "next/navigation";
 import * as React from "react";
 
+import { useCategories } from "@/components/categories/categories-provider";
 import { SheetSection } from "@/components/layout/app-shell";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { haptic } from "@/lib/haptics";
 import { formatCurrency, type Transaction } from "@/lib/transactions";
 import { cn } from "@/lib/utils";
+
+import { TransactionHistory } from "./transaction-history";
+import { useTransactionActions } from "./use-transaction-actions";
+
+/** How long a day has to be held to jump straight to adding an entry. */
+const LONG_PRESS_MS = 450;
+/** A finger that drifts further than this is scrolling, not holding. */
+const LONG_PRESS_SLOP_PX = 10;
+
+/** "2026-11-05": the entry screen's `?date=` format, in local time. */
+export function toDateParam(date: Date) {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/**
+ * Press-and-hold on calendar days. Tapping still works as a click; a hold
+ * fires `onLongPress` and swallows the click that follows it.
+ */
+function useLongPress(onLongPress: (day: number) => void) {
+  const press = React.useRef<{
+    id: number;
+    x: number;
+    y: number;
+    timer: number;
+  } | null>(null);
+  const swallowClickUntil = React.useRef(0);
+
+  const cancel = React.useCallback(() => {
+    if (press.current) window.clearTimeout(press.current.timer);
+    press.current = null;
+  }, []);
+  React.useEffect(() => cancel, [cancel]);
+
+  return (day: number, enabled: boolean) => ({
+    onPointerDown(event: React.PointerEvent<HTMLButtonElement>) {
+      cancel();
+      if (!enabled || (event.pointerType === "mouse" && event.button !== 0)) return;
+      press.current = {
+        id: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        timer: window.setTimeout(() => {
+          press.current = null;
+          swallowClickUntil.current = performance.now() + 800;
+          onLongPress(day);
+        }, LONG_PRESS_MS),
+      };
+    },
+    onPointerMove(event: React.PointerEvent<HTMLButtonElement>) {
+      const p = press.current;
+      if (!p || p.id !== event.pointerId) return;
+      if (Math.hypot(event.clientX - p.x, event.clientY - p.y) > LONG_PRESS_SLOP_PX) cancel();
+    },
+    onPointerUp: cancel,
+    onPointerCancel: cancel,
+    onPointerLeave: cancel,
+    // Android's long-press menu (and desktop right-click) would cover it.
+    onContextMenu(event: React.MouseEvent) {
+      event.preventDefault();
+    },
+    /** True when this click is the tail of a long press and should be ignored. */
+    isSwallowed() {
+      return performance.now() < swallowClickUntil.current;
+    },
+  });
+}
 
 const WEEKDAYS = ["S", "M", "T", "W", "T", "F", "S"];
 
@@ -61,7 +141,8 @@ function buildDays(transactions: Transaction[], monthAnchor: Date): DayCell[] {
 
 /**
  * The navbar month as a calendar, each day shaded by what was spent on it
- * (expenses only). Tapping a day shows its total and number of entries.
+ * (expenses only). Tapping a day opens a sheet with that day's entries
+ * (which swipe like the rest); holding a day jumps to adding one on it.
  */
 export function SpendingCalendar({
   transactions,
@@ -93,6 +174,18 @@ export function SpendingCalendar({
     null,
   );
   const selectedDay = selected?.monthId === monthId ? days[selected.day - 1] : null;
+
+  const router = useRouter();
+  const addOnDay = (day: number) => {
+    haptic("heavy");
+    router.push(`/transaction?date=${toDateParam(new Date(year, month, day))}`);
+  };
+  const longPress = useLongPress(addOnDay);
+
+  const openDay = (day: number) => {
+    haptic("tick");
+    setSelected({ monthId, day });
+  };
 
   // Nothing spent this month: an empty grid says nothing, so leave it out.
   if (total === 0) return null;
@@ -145,19 +238,22 @@ export function SpendingCalendar({
             const shade = SHADES[shadeIndex(cell.total, max)];
             const isSelected = selectedDay?.day === cell.day;
             const isFuture = today !== null && cell.day > today;
+            const { isSwallowed, ...press } = longPress(cell.day, !isFuture);
             return (
               <button
                 key={cell.day}
                 type="button"
-                aria-pressed={isSelected}
+                aria-haspopup="dialog"
                 aria-label={`${dayLabel(cell.day)}: ${
                   cell.total > 0 ? formatCurrency(cell.total) : "no spending"
-                }`}
-                onClick={() =>
-                  setSelected(isSelected ? null : { monthId, day: cell.day })
-                }
+                }. Show entries`}
+                {...press}
+                onClick={() => {
+                  if (isSwallowed()) return;
+                  openDay(cell.day);
+                }}
                 className={cn(
-                  "flex aspect-square items-center justify-center rounded-xl text-[11px] font-medium tabular-nums ring-inset transition-shadow duration-150",
+                  "flex aspect-square items-center justify-center rounded-xl text-[11px] font-medium tabular-nums ring-inset transition-[box-shadow,transform] duration-150 select-none [-webkit-touch-callout:none] active:scale-90",
                   isSelected
                     ? "ring-2 ring-white"
                     : cell.day === today
@@ -173,28 +269,9 @@ export function SpendingCalendar({
           })}
         </div>
 
-        <div className="pt-1">
-          <p className="min-w-0 truncate text-center text-xs text-white/60" aria-live="polite">
-            {selectedDay ? (
-              <>
-                <span className="text-white/85">{dayLabel(selectedDay.day)}</span>
-                {" · "}
-                {selectedDay.count > 0 ? (
-                  <>
-                    <span className="font-medium tabular-nums text-white">
-                      {formatCurrency(selectedDay.total)}
-                    </span>{" "}
-                    in {selectedDay.count} {selectedDay.count === 1 ? "expense" : "expenses"}
-                  </>
-                ) : (
-                  "no spending"
-                )}
-              </>
-            ) : (
-              "Tap a day for its total"
-            )}
-          </p>
-        </div>
+        <p className="pt-1 text-center text-xs text-white/50">
+          Tap a day for its entries · hold to add one
+        </p>
       </div>
 
       {peak && (
@@ -207,7 +284,7 @@ export function SpendingCalendar({
           </div>
           <button
             type="button"
-            onClick={() => setSelected({ monthId, day: peak.day })}
+            onClick={() => openDay(peak.day)}
             className="rounded-3xl bg-white/6 px-4 py-3 text-left transition-colors hover:bg-white/10"
           >
             <p className="text-[11px] text-white/50">Most expensive day</p>
@@ -218,6 +295,106 @@ export function SpendingCalendar({
           </button>
         </div>
       )}
+
+      <DaySheet
+        date={selectedDay ? new Date(year, month, selectedDay.day) : null}
+        transactions={transactions}
+        canAdd={selectedDay !== null && (today === null || selectedDay.day <= today)}
+        onAdd={addOnDay}
+        onOpenChange={(open) => {
+          if (!open) setSelected(null);
+        }}
+      />
     </SheetSection>
+  );
+}
+
+/** One day's entries, opened from the calendar. */
+function DaySheet({
+  date,
+  transactions,
+  canAdd,
+  onAdd,
+  onOpenChange,
+}: {
+  /** The open day, or null when closed. */
+  date: Date | null;
+  /** The month's transactions; the day's are picked out here. */
+  transactions: Transaction[];
+  /** False for future days. */
+  canAdd: boolean;
+  onAdd: (day: number) => void;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const { categories } = useCategories();
+  const actions = useTransactionActions();
+  const customCategories = React.useMemo(
+    () => [...categories.income, ...categories.expense],
+    [categories.income, categories.expense],
+  );
+
+  // Keep the last day around while the sheet animates closed.
+  const [shown, setShown] = React.useState(date);
+  if (date && date.getTime() !== shown?.getTime()) setShown(date);
+
+  const entries = React.useMemo(() => {
+    if (!shown) return [];
+    const key = shown.toDateString();
+    return transactions
+      .filter((t) => new Date(t.createdAt).toDateString() === key)
+      .sort((a, b) => b.createdAt - a.createdAt);
+  }, [transactions, shown]);
+
+  const spent = entries.reduce((sum, t) => (t.type === "expense" ? sum + t.amount : sum), 0);
+  const earned = entries.reduce((sum, t) => (t.type === "income" ? sum + t.amount : sum), 0);
+
+  return (
+    <Dialog open={date !== null} onOpenChange={onOpenChange}>
+      <DialogContent>
+        {shown && (
+          <>
+            <DialogHeader>
+              <DialogTitle>
+                {shown.toLocaleDateString("en-GB", {
+                  weekday: "long",
+                  day: "numeric",
+                  month: "long",
+                })}
+              </DialogTitle>
+              <DialogDescription>
+                {entries.length === 0
+                  ? "Nothing logged on this day."
+                  : [
+                      `${entries.length} ${entries.length === 1 ? "entry" : "entries"}`,
+                      spent > 0 && `${formatCurrency(spent)} spent`,
+                      earned > 0 && `${formatCurrency(earned)} earned`,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+              </DialogDescription>
+            </DialogHeader>
+
+            {entries.length > 0 && (
+              <TransactionHistory
+                transactions={entries}
+                showDayHeaders={false}
+                customCategories={customCategories}
+                {...actions}
+              />
+            )}
+
+            {canAdd && (
+              <DialogFooter>
+                <Button size="lg" onClick={() => onAdd(shown.getDate())}>
+                  <Plus />
+                  Add an entry on{" "}
+                  {shown.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
+                </Button>
+              </DialogFooter>
+            )}
+          </>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }

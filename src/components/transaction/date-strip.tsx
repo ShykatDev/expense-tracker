@@ -21,18 +21,31 @@ export function DateStrip({
 }) {
   const scrollRef = React.useRef<HTMLDivElement>(null);
 
+  // A day from further back than the strip covers (picked on the spending
+  // calendar, or an older entry being edited) gets its own tile at the
+  // start. It is remembered, so it stays there after picking another day.
+  const valueDay = new Date(value).setHours(0, 0, 0, 0);
+  const [olderDay, setOlderDay] = React.useState<number | null>(null);
+  const stripStart = new Date();
+  stripStart.setHours(0, 0, 0, 0);
+  stripStart.setDate(stripStart.getDate() - 14);
+  if (valueDay < stripStart.getTime() && valueDay !== olderDay) setOlderDay(valueDay);
+
   const days = React.useMemo(() => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
     // Two weeks back and two days ahead: entries are mostly logged after the
     // fact, so the past gets most of the room.
-    return Array.from({ length: 17 }, (_, index) => {
+    const nearby = Array.from({ length: 17 }, (_, index) => {
       const date = new Date(today);
       date.setDate(today.getDate() + (index - 14));
       return date;
     });
-  }, []);
+    return olderDay !== null && olderDay < nearby[0].getTime()
+      ? [new Date(olderDay), ...nearby]
+      : nearby;
+  }, [olderDay]);
 
   const selectedKey = new Date(value).toDateString();
 

@@ -6,7 +6,7 @@ import * as React from "react";
 
 import { useAccounts } from "@/components/accounts/accounts-provider";
 import { useCategories } from "@/components/categories/categories-provider";
-import { useDeleteTransaction } from "@/components/dashboard/use-delete-transaction";
+import { useTransactionActions } from "@/components/dashboard/use-transaction-actions";
 import { HeroFigures } from "@/components/dashboard/dashboard-hero";
 import { DateFilters } from "@/components/dashboard/date-filters";
 import { useMonthNav } from "@/components/dashboard/navbar";
@@ -48,7 +48,7 @@ const PAGE_SIZE = 50;
 export function HistoryView() {
   const router = useRouter();
   const { transactions } = useTransactions();
-  const deleteTransaction = useDeleteTransaction();
+  const transactionActions = useTransactionActions();
   const { categories } = useCategories();
   const { monthAnchor } = useMonthNav();
 
@@ -336,10 +336,7 @@ export function HistoryView() {
             <TransactionHistory
               transactions={shown}
               customCategories={customCategories}
-              onEdit={(transaction) =>
-                router.push(`/transaction?edit=${transaction.id}`)
-              }
-              onDelete={deleteTransaction}
+              {...transactionActions}
               emptyMessage={
                 transactions.length === 0
                   ? "No transactions yet. Tap + to add your first one."
