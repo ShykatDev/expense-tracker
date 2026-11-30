@@ -305,10 +305,7 @@ export function GoalsView() {
             body={
               <div className="flex flex-col items-center">
                 <p className="text-[13px] text-white/70">Saved this month</p>
-                <HeroFigure
-                  className="mt-0.5"
-                  tone={savings > 0 ? "positive" : savings < 0 ? "negative" : undefined}
-                >
+                <HeroFigure className="mt-0.5">
                   <HeroAmount value={savings} />
                 </HeroFigure>
                 <p className="mt-1 text-[13px] text-white/65">
@@ -1001,14 +998,16 @@ function GoalQueueCard({
   // The track spans the furthest goal, at least 3 months and at most 2 years.
   const span = Math.min(24, Math.max(3, Math.ceil(Math.max(0, ...placed.map((p) => p.months)) + 0.5)));
   const now = new Date();
-  const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) =>
-    f === 0
-      ? "Now"
-      : new Date(now.getFullYear(), now.getMonth() + Math.round(span * f), 1).toLocaleDateString(
-          "en-US",
-          { month: "short" },
-        ),
-  );
+  // Five evenly spaced labels; a month already shown leaves its slot empty.
+  const ticks = [0, 0.25, 0.5, 0.75, 1].map((f, i, all) => {
+    if (f === 0) return "Now";
+    const offset = Math.round(span * f);
+    const prev = i > 1 ? Math.round(span * all[i - 1]) : 0;
+    if (offset === prev) return "";
+    return new Date(now.getFullYear(), now.getMonth() + offset, 1).toLocaleDateString("en-US", {
+      month: "short",
+    });
+  });
   const next = placed.find((p) => p.months > 0);
   const position = (months: number) => 4 + (months / span) * 92;
   const readyEdge = Math.max(0, ...placed.filter((p) => p.months === 0).map(() => position(0)));

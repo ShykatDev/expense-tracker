@@ -712,6 +712,24 @@ html:has([data-slot="dialog-content"][data-open]) .reveal-nav {
   background-size: 180px 180px;
 }
 
+/*
+ * The hero's bottom edge: a thin warm outline that follows the rounded
+ * corners up the sides, then fades out (a plain border-bottom thins to
+ * nothing around the curve).
+ */
+.hero-edge::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  border: 1px solid rgba(255, 200, 170, 0.18);
+  border-top: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to top, #000 2.5rem, transparent 4.5rem);
+  mask-image: linear-gradient(to top, #000 2.5rem, transparent 4.5rem);
+}
+
 .film-grain-strong {
   opacity: 0.16;
 }
@@ -732,12 +750,6 @@ html:has([data-slot="dialog-content"][data-open]) .reveal-nav {
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-}
-.hero-figure-positive > span:not(.hero-figure-badge) {
-  background-image: linear-gradient(180deg, #ffffff 10%, #d4f7e9 60%, #6ee7b7 110%);
-}
-.hero-figure-negative > span:not(.hero-figure-badge) {
-  background-image: linear-gradient(180deg, #ffffff 10%, #ffd3e0 60%, #f58cb4 110%);
 }
 .hero-figure .hero-figure-sign {
   opacity: 0.55;

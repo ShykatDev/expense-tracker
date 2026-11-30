@@ -53,7 +53,7 @@ export function DashboardHero({
 
   const pages: React.ReactNode[] = [
     <HeroPage key="savings" label="Total savings">
-      <HeroFigure tone={savings > 0 ? "positive" : savings < 0 ? "negative" : undefined}>
+      <HeroFigure>
         <HeroAmount value={savings} />
       </HeroFigure>
       {savings < 0 ? (
@@ -201,57 +201,3 @@ function Change({
   );
 }
 
-/**
- * Income and expense side by side (History's hero); each one opens the add
- * screen for its type.
- */
-export function HeroFigures({ income, expense }: { income: number; expense: number }) {
-  const router = useRouter();
-  return (
-    <div className="mt-5 mb-3 flex w-full max-w-sm items-center [@media(max-height:760px)]:mt-4">
-      <HeroFigureButton
-        label="Income"
-        value={income}
-        dot="bg-emerald-300"
-        onClick={() => router.push("/transaction?type=income")}
-      />
-      <span aria-hidden="true" className="h-9 w-px shrink-0 bg-white/12" />
-      <HeroFigureButton
-        label="Expense"
-        value={expense}
-        dot="bg-rose-300"
-        onClick={() => router.push("/transaction?type=expense")}
-      />
-    </div>
-  );
-}
-
-function HeroFigureButton({
-  label,
-  value,
-  dot,
-  onClick,
-}: {
-  label: string;
-  value: number;
-  dot: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={`${label} ${formatCurrency(value)}. Add ${label.toLowerCase()}`}
-      className="press flex flex-1 flex-col items-center gap-0.5 rounded-2xl px-2 py-1 hover:bg-white/5"
-    >
-      <span className="flex items-center gap-1.5 text-[10.5px] tracking-[0.04em] text-white/60 uppercase">
-        <i className={cn("size-1.5 rounded-full", dot)} />
-        {label}
-      </span>
-      <span className="hero-figure text-lg" style={{ fontWeight: 400 }}>
-        <span className="hero-figure-sign">৳</span>
-        <span>{Math.round(value).toLocaleString("en-US")}</span>
-      </span>
-    </button>
-  );
-}

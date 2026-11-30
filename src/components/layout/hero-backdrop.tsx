@@ -23,7 +23,9 @@ import { cn } from "@/lib/utils";
  */
 
 const SRC_W = 200;
-const SRC_H = 250;
+// Tall enough for the tallest hero (Home), so every hero can crop from the
+// top instead of stretching: the water looks the same scale on every page.
+const SRC_H = 320;
 const FRAME_MS = 33;
 
 const VERTEX = "attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}";
@@ -178,6 +180,19 @@ const renderer = (() => {
     return true;
   }
 
+  /** Backing size: SRC_W wide, and as tall as the hero's shape needs. */
+  function fit(canvas: HTMLCanvasElement) {
+    canvas.width = SRC_W;
+    canvas.height = Math.round(SRC_W * (canvas.clientHeight / Math.max(1, canvas.clientWidth))) || SRC_H;
+  }
+  const resizer =
+    typeof ResizeObserver === "undefined"
+      ? null
+      : new ResizeObserver((entries) => {
+          for (const entry of entries) fit(entry.target as HTMLCanvasElement);
+          draw(performance.now());
+        });
+
   function draw(now: number) {
     if (!gl || !source) return;
     // The look of whichever hero is on screen (the first one otherwise).
@@ -190,8 +205,12 @@ const renderer = (() => {
     gl.uniform1f(uT, (now - startedAt) / 1000);
     gl.uniform1f(uM, variant === "water" ? 1 : 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    // Each hero copies the top of the frame at its own height (cropping,
+    // not stretching), so the glow sits in the same corner at the same size
+    // on every page.
     for (const canvas of targets.keys()) {
-      canvas.getContext("2d")?.drawImage(source, 0, 0, canvas.width, canvas.height);
+      const h = Math.min(canvas.height, SRC_H);
+      canvas.getContext("2d")?.drawImage(source, 0, 0, SRC_W, h, 0, 0, canvas.width, canvas.height);
     }
     for (const frost of frosts) paintFrost(frost);
   }
@@ -241,9 +260,9 @@ const renderer = (() => {
   return {
     add(canvas: HTMLCanvasElement, variant: BackdropVariant) {
       if (!init()) return false;
-      canvas.width = SRC_W;
-      canvas.height = Math.round(SRC_W * (canvas.clientHeight / Math.max(1, canvas.clientWidth))) || SRC_H;
+      fit(canvas);
       targets.set(canvas, variant);
+      resizer?.observe(canvas);
       // Visible until the observer says otherwise, so the first frame shows.
       visible.add(canvas);
       observer?.observe(canvas);
@@ -253,6 +272,7 @@ const renderer = (() => {
     },
     remove(canvas: HTMLCanvasElement) {
       targets.delete(canvas);
+      resizer?.unobserve(canvas);
       visible.delete(canvas);
       observer?.unobserve(canvas);
     },

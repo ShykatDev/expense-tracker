@@ -54,7 +54,7 @@ export function AppHero({
       data-hero-root
       // Top padding = the status-bar inset plus a gap, so the header clears
       // the soft blur iOS draws just below the status bar in standalone mode.
-      className="hero-ground relative isolate overflow-hidden rounded-b-[1.9rem] border-b border-[#ffc8aa]/16 px-3 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-1.5"
+      className="hero-ground relative isolate overflow-hidden hero-edge rounded-b-[1.9rem] px-3 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-1.5"
     >
       <HeroBackdrop variant={backdrop} />
 
@@ -116,33 +116,16 @@ export function AppHero({
  */
 export function HeroFigure({
   className,
-  tone,
   children,
 }: {
   className?: string;
-  /**
-   * "positive" fades to green, "negative" to rose; by default a negative
-   * `HeroAmount` turns rose and everything else fades to peach.
-   */
-  tone?: "positive" | "negative";
   children: React.ReactNode;
 }) {
+  // The headline keeps the same white-to-peach on every page, whatever the
+  // sign; the message under it carries the good / bad colour.
   const isAmount = React.isValidElement(children) && children.type === HeroAmount;
-  const negative =
-    tone === "negative" ||
-    (tone === undefined &&
-      isAmount &&
-      ((children as React.ReactElement<{ value: number }>).props.value ?? 0) < 0);
-  const positive = tone === "positive";
   return (
-    <div
-      className={cn(
-        "hero-figure text-[3.4rem] text-white [@media(max-height:700px)]:text-[2.9rem]",
-        negative && "hero-figure-negative",
-        positive && "hero-figure-positive",
-        className,
-      )}
-    >
+    <div className={cn("hero-figure text-[3.4rem] text-white [@media(max-height:700px)]:text-[2.9rem]", className)}>
       {isAmount ? children : <span>{children}</span>}
     </div>
   );
@@ -323,7 +306,7 @@ export function SheetButton({
 
 /**
  * A hero money figure that counts to its value, with a quieter currency sign.
- * A negative amount gets a "−" and (through `HeroFigure`) a rose tint.
+ * A negative amount gets a "−".
  */
 export function HeroAmount({ value }: { value: number }) {
   const negative = value < 0;
