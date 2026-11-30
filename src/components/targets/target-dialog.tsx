@@ -186,7 +186,7 @@ export function TargetDialog({
           ) : null}
         </div>
 
-        <DialogFooter className="flex-col sm:flex-row">
+        <DialogFooter className="flex-col sm:flex-row-reverse">
           <Button size="lg" onClick={handleSubmit}>
             {mode === "create" ? "Set target" : "Save changes"}
           </Button>

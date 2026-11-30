@@ -160,7 +160,7 @@ export function SignInView() {
             ))}
           </ul>
 
-          <DialogFooter className="flex-col sm:flex-row">
+          <DialogFooter className="flex-col sm:flex-row-reverse">
             <Button size="lg" onClick={handleSkip} disabled={skipping}>
               {skipping && <Loader2 className="size-4 animate-spin" />}
               {skipping ? "Opening…" : "Continue on this device"}

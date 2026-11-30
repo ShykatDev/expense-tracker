@@ -113,7 +113,7 @@ export function AccountDialog({
                 ` ${transferCount} ${transferCount === 1 ? "transfer" : "transfers"} to or from it will be removed.`}
             </DialogDescription>
           </DialogHeader>
-          <DialogFooter className="flex-col sm:flex-row">
+          <DialogFooter className="flex-col sm:flex-row-reverse">
             <Button
               variant="destructive"
               size="lg"
@@ -261,7 +261,7 @@ export function AccountDialog({
           </label>
         </div>
 
-        <DialogFooter className="flex-col sm:flex-row">
+        <DialogFooter className="flex-col sm:flex-row-reverse">
           <Button size="lg" onClick={handleSubmit}>
             {initial ? "Save changes" : "Add account"}
           </Button>

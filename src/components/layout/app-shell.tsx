@@ -6,7 +6,7 @@ import * as React from "react";
 import { AppMark } from "@/components/brand/app-logo";
 import { SyncStatus } from "@/components/layout/sync-status";
 import { MonthPicker } from "@/components/dashboard/navbar";
-import { HeroBackdrop, type BackdropVariant } from "@/components/layout/hero-backdrop";
+import { FrostPanel, HeroBackdrop, type BackdropVariant } from "@/components/layout/hero-backdrop";
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { cn } from "@/lib/utils";
 
@@ -54,7 +54,7 @@ export function AppHero({
       data-hero-root
       // Top padding = the status-bar inset plus a gap, so the header clears
       // the soft blur iOS draws just below the status bar in standalone mode.
-      className="hero-ground relative isolate overflow-hidden hero-edge rounded-b-[1.9rem] px-3 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-1.5"
+      className="hero-ground relative isolate overflow-hidden hero-edge rounded-b-[1.9rem] px-3 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-3"
     >
       <HeroBackdrop variant={backdrop} />
 
@@ -342,5 +342,69 @@ export function SheetLink({
       {children}
       <ChevronRight className="size-3.5 text-[#f9b48c]" strokeWidth={2} />
     </button>
+  );
+}
+
+/**
+ * The frosted card that sits at the bottom of a hero: a blurred copy of the
+ * water behind it, a warm tint from the top right, grain, a hairline edge
+ * and a light slowly circling it.
+ */
+export function HeroCard({
+  className,
+  children,
+  ...props
+}: React.ComponentProps<"div">) {
+  return (
+    <div
+      className={cn(
+        "glass-edge relative isolate mt-6 w-full overflow-hidden rounded-[1.6rem] p-3.5 text-left shadow-[0_24px_44px_-22px_rgba(0,0,0,0.85)] [@media(max-height:760px)]:mt-4",
+        className,
+      )}
+      {...props}
+    >
+      <FrostPanel />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10"
+        style={{
+          background:
+            "radial-gradient(90% 70% at 100% 0%, rgba(255,140,80,0.18), transparent 65%), " +
+            "linear-gradient(180deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0.02) 45%, rgba(0,0,0,0.12) 100%), " +
+            "rgba(16,6,3,0.44)",
+        }}
+      />
+      <div aria-hidden="true" className="film-grain pointer-events-none absolute inset-0 -z-10" />
+      <div aria-hidden="true" className="edge-light" />
+      {children}
+    </div>
+  );
+}
+
+/**
+ * One figure in a hero card's row: a small caps label (with an optional
+ * colour dot) over a thin number with a quieter ৳.
+ */
+export function HeroStat({
+  label,
+  dot,
+  children,
+  first = false,
+}: {
+  label: string;
+  dot?: string;
+  children: React.ReactNode;
+  first?: boolean;
+}) {
+  return (
+    <div className={cn("min-w-0 px-2.5", first ? "pl-0.5" : "border-l border-white/12")}>
+      <dt className="flex items-center gap-1.5 text-[10.5px] tracking-[0.04em] text-white/60 uppercase">
+        {dot && <i className={cn("size-1.5 rounded-full", dot)} />}
+        {label}
+      </dt>
+      <dd className="hero-figure mt-0.5 text-[1.25rem]" style={{ fontWeight: 400 }}>
+        {children}
+      </dd>
+    </div>
   );
 }

@@ -1,21 +1,15 @@
 "use client";
 
-import { Pencil, Plus, Target, Trash2 } from "lucide-react";
+import { Target, Trash2 } from "lucide-react";
 import * as React from "react";
 import { toast } from "@yusufceng1z/ding-react";
 
 import { useCategories } from "@/components/categories/categories-provider";
 import { useTransactions } from "@/components/dashboard/transactions-provider";
 import { TargetDialog } from "@/components/targets/target-dialog";
-import {
-  getTargetState,
-  TargetMeter,
-  targetCardClass,
-  targetIconClass,
-} from "@/components/targets/target-meter";
+import { getTargetState } from "@/components/targets/target-meter";
 import { useTargets } from "@/components/targets/targets-provider";
-import { RowIconButton, SheetButton, SheetSection } from "@/components/layout/app-shell";
-import { Card } from "@/components/ui/card";
+import { RowIconButton, SheetLink, SheetSection } from "@/components/layout/app-shell";
 import { findCategoryByKey, resolveCategories } from "@/lib/categories";
 import {
   monthKey as toMonthKey,
@@ -23,7 +17,7 @@ import {
   targetValueMonth,
   type CategoryTarget,
 } from "@/lib/targets";
-import { formatCurrency, isWithinDateRange } from "@/lib/transactions";
+import { formatCompactNumber, formatCurrency, isWithinDateRange } from "@/lib/transactions";
 import { undoToast } from "@/lib/undo-toast";
 import { cn } from "@/lib/utils";
 
@@ -143,111 +137,103 @@ export function TargetsSection() {
 
   return (
     <SheetSection
-      title="Monthly targets"
-      subtitle="Cap what you spend each month on a category"
+      title="Monthly budgets"
+      subtitle="Limits for the categories you chose"
       action={
-        <SheetButton
+        <SheetLink
           onClick={() => {
             setEditing(null);
             setDialogOpen(true);
             setFormKey((key) => key + 1);
           }}
         >
-          <Plus />
-          Set target
-        </SheetButton>
+          Set budget
+        </SheetLink>
       }
     >
       {!isLoaded ? (
-        <Card className="gap-2 py-4">
+        <div className="glass-card flex flex-col gap-2 p-4">
           {[0, 1].map((index) => (
-            <div
-              key={index}
-              className="h-10 animate-pulse rounded-2xl bg-white/5"
-            />
+            <div key={index} className="h-10 animate-pulse rounded-2xl bg-white/5" />
           ))}
-        </Card>
+        </div>
       ) : rows.length === 0 ? (
-        <Card className="items-center justify-center gap-1 px-6 py-7 text-center">
-          <Target className="mb-1 size-4 text-muted-foreground" />
-          <p className="text-sm font-medium text-foreground">No limits yet</p>
-          <p className="text-xs text-muted-foreground">Set a monthly cap for any category.</p>
-        </Card>
+        <div className="glass-card flex flex-col items-center gap-1 px-6 py-7 text-center">
+          <Target className="mb-1 size-4 text-[#f9b48c]" />
+          <p className="text-sm text-white">No budgets yet</p>
+          <p className="text-xs text-white/50">Set a monthly limit for any category.</p>
+        </div>
       ) : (
-        <div className="flex flex-col gap-2">
+        // The same thin two-colour bars as Home's Budgets card. Tap a row to
+        // change its limit; the bin removes it (with Undo).
+        <div className="glass-card flex flex-col gap-1 p-2">
           {rows.map((row) => {
             const cap = resolveTargetAmount(row.target, currentMonth.key);
             const spent = spentByLabel[row.label] ?? 0;
-            const state = getTargetState(spent, cap);
+            const { percent, isOver, isNear, isReached } = getTargetState(spent, cap);
+            const attention = isOver || isNear;
             const remaining = cap - spent;
-            // Where this month's cap came from, when it was set in an earlier month.
             const sourceMonth = targetValueMonth(row.target, currentMonth.key);
             const carriedFrom =
               sourceMonth && sourceMonth !== currentMonth.key ? formatMonthLabel(sourceMonth) : null;
+            const Icon = row.icon ?? Target;
 
             return (
-              <div
-                key={row.target.categoryKey}
-                className={cn(
-                  "flex flex-col gap-3 rounded-3xl p-4 ring-1 transition-colors duration-500",
-                  targetCardClass(state),
-                )}
-              >
-                <div className="flex items-start gap-3">
+              <div key={row.target.categoryKey} className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditing(row.target);
+                    setDialogOpen(true);
+                    setFormKey((key) => key + 1);
+                  }}
+                  aria-label={`Edit ${row.label} budget`}
+                  className="press [--press-to:0.98] grid min-w-0 flex-1 grid-cols-[2rem_1fr_auto] items-center gap-x-3 gap-y-2 rounded-2xl p-2 text-left hover:bg-white/3"
+                >
                   <span
                     className={cn(
-                      "flex size-10 shrink-0 items-center justify-center rounded-full",
-                      targetIconClass(state),
+                      "row-span-2 flex size-8 items-center justify-center rounded-[0.65rem]",
+                      attention ? "bg-[#d9531a]/14 text-[#f5a37a]" : "bg-white/6 text-white/75",
                     )}
                   >
-                    {row.icon ? <row.icon className="size-4" /> : <Target className="size-4" />}
+                    <Icon className="size-[0.95rem]" />
                   </span>
-
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm text-white/85">{row.label}</p>
-                    <p className="mt-0.5 font-display text-lg leading-tight font-medium tabular-nums text-white">
-                      {formatCurrency(cap)}
-                      <span className="ml-1 font-sans text-xs font-normal text-white/50">
-                        / month{carriedFrom ? ` · since ${carriedFrom}` : ""}
-                      </span>
-                    </p>
-                  </div>
-
-                  <div className="-mt-1 -mr-1 flex shrink-0">
-                    <RowIconButton
-                      aria-label={`Edit ${row.label} target`}
-                      onClick={() => {
-                        setEditing(row.target);
-                        setDialogOpen(true);
-                        setFormKey((key) => key + 1);
-                      }}
-                    >
-                      <Pencil />
-                    </RowIconButton>
-                    <RowIconButton
-                      aria-label={`Remove ${row.label} target`}
-                      onClick={() => handleDelete(row.target)}
-                    >
-                      <Trash2 />
-                    </RowIconButton>
-                  </div>
-                </div>
-
-                <TargetMeter state={state} />
-
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="min-w-0 truncate text-[13px] text-white">
+                    {row.label}
+                    <span className="ml-1.5 text-[11.5px] text-white/40">
+                      of ৳{formatCompactNumber(cap)}
+                      {carriedFrom && ` · since ${carriedFrom}`}
+                    </span>
+                  </span>
+                  <span className="text-right text-[13px] font-medium tabular-nums text-white">
+                    {formatCurrency(spent)}
+                  </span>
+                  <span className="h-1 overflow-hidden rounded-full bg-white/6">
+                    <i
+                      className={cn("block h-full rounded-full", attention ? "accent-gradient-x" : "bg-white/60")}
+                      style={{ width: `${Math.max(3, Math.min(percent, 100))}%` }}
+                    />
+                  </span>
                   <span
                     className={cn(
-                      "tabular-nums",
-                      state.isOver ? "text-rose-200/80" : state.isNear ? "text-amber-200/80" : "text-white/50",
+                      "justify-self-end text-[11px] whitespace-nowrap tabular-nums",
+                      isOver ? "text-[#f58cb4]" : isNear ? "text-[#f5a37a]" : "text-white/45",
                     )}
                   >
-                    {formatCurrency(spent)} spent ·{" "}
-                    {state.isOver
-                      ? `${formatCurrency(Math.abs(remaining))} over`
-                      : `${formatCurrency(remaining)} left`}
+                    {isReached
+                      ? "Reached"
+                      : isOver
+                        ? `${formatCurrency(Math.abs(remaining))} over`
+                        : `${formatCurrency(remaining)} left`}
                   </span>
-                </div>
+                </button>
+                <RowIconButton
+                  aria-label={`Remove ${row.label} budget`}
+                  onClick={() => handleDelete(row.target)}
+                  className="size-7 text-white/35"
+                >
+                  <Trash2 />
+                </RowIconButton>
               </div>
             );
           })}

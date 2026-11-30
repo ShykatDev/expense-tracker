@@ -10,7 +10,6 @@ import { TransferDialog } from "@/components/accounts/transfer-dialog";
 import { useTransactions } from "@/components/dashboard/transactions-provider";
 import { RowIconButton, SheetButton, SheetSection } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import {
   Dialog,
   DialogClose,
@@ -133,7 +132,7 @@ export function AccountsSection() {
         </div>
       }
     >
-      <Card className="gap-0 py-1">
+      <div className="glass-card flex flex-col py-1">
         {listed.map((account, index) => (
           <button
             key={account.id}
@@ -177,7 +176,7 @@ export function AccountsSection() {
               : `Show ${emptyCount} empty ${emptyCount === 1 ? "account" : "accounts"} (৳0)`}
           </button>
         )}
-      </Card>
+      </div>
 
       {!hasMultipleAccounts && (
         <p className="px-1 text-xs leading-relaxed text-white/45">
@@ -189,7 +188,7 @@ export function AccountsSection() {
       {recentTransfers.length > 0 && (
         <div className="flex flex-col gap-2">
           <p className="px-1 text-xs font-medium text-white/50">Recent transfers</p>
-          <Card className="gap-0 py-1">
+          <div className="glass-card flex flex-col py-1">
             {recentTransfers.map((transfer, index) => (
               <div
                 key={transfer.id}
@@ -226,7 +225,7 @@ export function AccountsSection() {
                 </RowIconButton>
               </div>
             ))}
-          </Card>
+          </div>
         </div>
       )}
 
@@ -287,7 +286,7 @@ export function AccountsSection() {
                 `${formatCurrency(deletingTransfer.amount)} from ${getAccount(deletingTransfer.fromAccountId).name} to ${getAccount(deletingTransfer.toAccountId).name}. Both balances go back to how they were.`}
             </DialogDescription>
           </DialogHeader>
-          <DialogFooter className="flex-col sm:flex-row">
+          <DialogFooter className="flex-col sm:flex-row-reverse">
             <Button
               variant="destructive"
               size="lg"

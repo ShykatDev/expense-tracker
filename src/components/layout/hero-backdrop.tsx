@@ -98,7 +98,8 @@ vec3 water(vec2 uv,float asp){
   c+=vec3(.55,.2,.07)*pow(1.-nrm.z,1.2)*.35;
   vec3 L=normalize(vec3(.6,.7,.8)),Hv=normalize(L+vec3(0.,0.,1.));
   c+=vec3(1.,.74,.52)*pow(max(dot(nrm,Hv),0.),48.)*.6;
-  return c;
+  // A shade deeper overall, so the headline and cards sit on a dark ground.
+  return c*.75;
 }
 void main(){
   vec2 uv=gl_FragCoord.xy/r;

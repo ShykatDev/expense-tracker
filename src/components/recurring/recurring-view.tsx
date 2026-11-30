@@ -1,37 +1,43 @@
 "use client";
 
-import { ChevronDown, Pause, Play, Repeat, Trash2 } from "lucide-react";
+import { Check, MoreHorizontal, Pause, Pencil, Play, Plus, Repeat, Trash2 } from "lucide-react";
 import * as React from "react";
 import { toast } from "@yusufceng1z/ding-react";
 
 import { ExpandableSheet } from "@/components/layout/expandable-sheet";
 import {
   AppHero,
-  RowIconButton,
-  SheetButton,
+  HeroAmount,
+  HeroCard,
+  HeroFigure,
+  SheetLink,
   SheetSection,
 } from "@/components/layout/app-shell";
 import { RecurringDueCard } from "@/components/recurring/recurring-due-card";
 import { useRecurring } from "@/components/recurring/recurring-provider";
 import { RecurringRuleDialog } from "@/components/recurring/recurring-rule-dialog";
 import { RecurringCategoryIcon } from "@/components/recurring/recurring-shared";
-import { AnimatedNumber } from "@/components/ui/animated-number";
-import { Card } from "@/components/ui/card";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import type { RecurringRuleInput } from "@/hooks/use-recurring";
 import {
-  formatDueDate,
   clampDayOfMonth,
-  describeSchedule,
-  ordinal,
   daysFromToday,
+  daysInMonth,
   nextOccurrence,
+  occurrencesBetween,
+  ordinal,
   pendingOccurrences,
+  type RecurringOccurrence,
   type RecurringRule,
 } from "@/lib/recurring";
-import { formatCurrency } from "@/lib/transactions";
+import { formatCompactNumber, formatCurrency } from "@/lib/transactions";
 import { undoToast } from "@/lib/undo-toast";
 import { cn } from "@/lib/utils";
-import { ProgressBar } from "@/components/ui/progress-bar";
 
 /** Roughly what a rule costs (or brings in) per month, for the group totals. */
 function monthlyEquivalent(rule: RecurringRule) {
@@ -39,346 +45,6 @@ function monthlyEquivalent(rule: RecurringRule) {
   if (rule.frequency === "yearly") return rule.amount / 12;
   return rule.amount;
 }
-
-/** Days in one cycle, for the "how close is the next one" bar. */
-function cycleDays(rule: RecurringRule) {
-  return rule.frequency === "weekly" ? 7 : rule.frequency === "yearly" ? 365 : 30;
-}
-
-/**
- * "Due in 5 days", "Due today", "Overdue by 3 days" — or "Expected …" for
- * income, which isn't something you owe.
- */
-function dueSentence(daysLeft: number, income: boolean) {
-  if (daysLeft < 0) return `Overdue by ${-daysLeft} ${daysLeft === -1 ? "day" : "days"}`;
-  const verb = income ? "Expected" : "Due";
-  if (daysLeft === 0) return `${verb} today`;
-  if (daysLeft === 1) return `${verb} tomorrow`;
-  return `${verb} in ${daysLeft} days`;
-}
-
-/**
- * One recurring rule. The top (tap to edit) carries the category tile, name,
- * note and schedule with the amount on the right; the footer says when the
- * next one is due over a bar that fills as it approaches — amber once
- * overdue — beside pause and delete.
- */
-function RecurringRuleCard({
-  rule,
-  next,
-  now,
-  onEdit,
-  onTogglePause,
-  onDelete,
-}: {
-  rule: RecurringRule;
-  next: ReturnType<typeof nextOccurrence>;
-  now: number;
-  onEdit: () => void;
-  onTogglePause: () => void;
-  onDelete: () => void;
-}) {
-  const daysLeft = next ? daysFromToday(next.dueDate, now) : null;
-  const overdue = daysLeft !== null && daysLeft < 0;
-  const progress =
-    daysLeft === null ? 0 : overdue ? 1 : Math.min(Math.max(1 - daysLeft / cycleDays(rule), 0.04), 1);
-  const income = rule.type === "income";
-  const per = rule.frequency === "weekly" ? "/week" : rule.frequency === "yearly" ? "/year" : "/month";
-
-  return (
-    <div
-      className="flex flex-col gap-4 rounded-3xl bg-white/6 p-4"
-    >
-      {/* A paused rule fades its contents but not its controls, so the
-          (coloured) resume button stays clear. */}
-      <button
-        type="button"
-        onClick={onEdit}
-        aria-label={`Edit ${rule.category}`}
-        className={cn(
-          "press [--press-to:0.98] -m-1 flex items-center gap-3 rounded-2xl p-1 text-left active:bg-white/4",
-          rule.paused && "opacity-55",
-        )}
-      >
-        <RecurringCategoryIcon
-          type={rule.type}
-          category={rule.category}
-          className="size-11 rounded-2xl [&_svg]:size-5"
-        />
-        <span className="min-w-0 flex-1">
-          <span className="flex items-center gap-2">
-            <span className="truncate text-base font-medium text-white">{rule.category}</span>
-            {rule.note && (
-              <span className="max-w-24 shrink-0 truncate rounded-full bg-white/8 px-2 py-0.5 text-[11px] text-white/60">
-                {rule.note}
-              </span>
-            )}
-          </span>
-          <span className="block truncate text-xs text-white/50">{describeSchedule(rule)}</span>
-        </span>
-        <span className="shrink-0 text-right">
-          <span
-            className={cn(
-              "block font-display text-lg leading-tight font-medium tabular-nums",
-              income ? "text-[#ffe4d6]" : "text-white",
-            )}
-          >
-            {income ? "+" : ""}
-            {formatCurrency(rule.amount)}
-          </span>
-          <span className="block text-[11px] text-white/40">{per}</span>
-        </span>
-      </button>
-
-      <div className="flex items-center gap-3">
-        <div className={cn("flex min-w-0 flex-1 flex-col gap-1.5", rule.paused && "opacity-55")}>
-          <p
-            className={cn(
-              "truncate text-xs tabular-nums",
-              rule.paused ? "text-white/50" : overdue ? "text-amber-300" : "text-white/70",
-            )}
-          >
-            {rule.paused
-              ? "Paused — nothing will come up"
-              : next && daysLeft !== null
-                ? `${dueSentence(daysLeft, income)} · ${formatDueDate(next.dueDate, now)}`
-                : "No upcoming date"}
-          </p>
-          {!rule.paused && next && (
-            <ProgressBar
-              value={progress}
-              tone={overdue ? "amber" : income ? "pale" : "ember"}
-            />
-          )}
-        </div>
-        <div className="flex shrink-0 items-center gap-1.5">
-          <RowIconButton
-            aria-label={rule.paused ? `Resume ${rule.category}` : `Pause ${rule.category}`}
-            onClick={onTogglePause}
-            className={rule.paused ? RESUME_BUTTON_CLASS : "bg-white/6"}
-          >
-            {rule.paused ? <Play /> : <Pause />}
-          </RowIconButton>
-          <RowIconButton
-            aria-label={`Delete ${rule.category}`}
-            onClick={onDelete}
-            className="bg-white/6"
-          >
-            <Trash2 />
-          </RowIconButton>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-type RuleRow = { rule: RecurringRule; next: ReturnType<typeof nextOccurrence> };
-
-/**
- * Several rules in the same category (e.g. two rents, or Netflix and
- * Spotify under one "Subscriptions"), merged into one card: the combined
- * amount per month, and when the soonest one is due. Tapping it opens the
- * list of items, each with its own price, schedule and actions.
- */
-function RecurringCategoryGroupCard({
-  rows,
-  now,
-  onEdit,
-  onTogglePause,
-  onDelete,
-}: {
-  rows: RuleRow[];
-  now: number;
-  onEdit: (rule: RecurringRule) => void;
-  onTogglePause: (rule: RecurringRule) => void;
-  onDelete: (rule: RecurringRule) => void;
-}) {
-  const [open, setOpen] = React.useState(false);
-  const first = rows[0].rule;
-  const income = first.type === "income";
-  const active = rows.filter((row) => !row.rule.paused);
-  const perMonth = active.reduce((sum, row) => sum + monthlyEquivalent(row.rule), 0);
-  // Rows arrive soonest-first, so the first active one is due next.
-  const soonest = active.find((row) => row.next);
-  const daysLeft = soonest?.next ? daysFromToday(soonest.next.dueDate, now) : null;
-  const overdue = daysLeft !== null && daysLeft < 0;
-  const progress =
-    daysLeft === null || !soonest
-      ? 0
-      : overdue
-        ? 1
-        : Math.min(Math.max(1 - daysLeft / cycleDays(soonest.rule), 0.04), 1);
-
-  return (
-    <div className="flex flex-col gap-4 rounded-3xl bg-white/6 p-4">
-      {/* All paused: the summary fades, but the items' resume buttons in
-          the list below stay at full colour. */}
-      <button
-        type="button"
-        onClick={() => setOpen((prev) => !prev)}
-        aria-expanded={open}
-        aria-label={`${first.category}, ${rows.length} items. ${open ? "Hide" : "Show"} items`}
-        className={cn(
-          "press [--press-to:0.98] -m-1 flex items-center gap-3 rounded-2xl p-1 text-left active:bg-white/4",
-          active.length === 0 && "opacity-55",
-        )}
-      >
-        <RecurringCategoryIcon
-          type={first.type}
-          category={first.category}
-          className="size-11 rounded-2xl [&_svg]:size-5"
-        />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-base font-medium text-white">{first.category}</span>
-          {/* What's inside ("Flat 4B · Garage"); the count is on the toggle. */}
-          <span className="block truncate text-xs text-white/50 tabular-nums">
-            {rows.map((row) => row.rule.note || shortSchedule(row.rule)).join(" · ")}
-          </span>
-        </span>
-        <span className="shrink-0 text-right">
-          <span
-            className={cn(
-              "block font-display text-lg leading-tight font-medium tabular-nums",
-              income ? "text-[#ffe4d6]" : "text-white",
-            )}
-          >
-            {income ? "+" : ""}
-            {formatCurrency(perMonth)}
-          </span>
-          <span className="block text-[11px] text-white/40">/month</span>
-        </span>
-      </button>
-
-      {/* Footer shaped like a single rule's card: what's due next and its bar
-          on the left; on the right, where single cards have pause / delete,
-          the toggle that opens the list (so the amounts line up). */}
-      <div className="flex items-center gap-3">
-        <div
-          className={cn(
-            "flex min-w-0 flex-1 flex-col gap-1.5",
-            active.length === 0 && "opacity-55",
-          )}
-        >
-          <p
-            className={cn(
-              "truncate text-xs tabular-nums",
-              !soonest ? "text-white/50" : overdue ? "text-amber-300" : "text-white/70",
-            )}
-          >
-            {!soonest || !soonest.next || daysLeft === null
-              ? "All paused"
-              : `Next: ${soonest.rule.note || formatCurrency(soonest.rule.amount)} · ${dueSentence(daysLeft, income).toLowerCase()}`}
-          </p>
-          {soonest ? (
-            <ProgressBar value={progress} tone={overdue ? "amber" : income ? "pale" : "ember"} />
-          ) : (
-            <div className="h-1.5 rounded-full bg-white/8" aria-hidden="true" />
-          )}
-        </div>
-        <button
-          type="button"
-          onClick={() => setOpen((prev) => !prev)}
-          aria-expanded={open}
-          aria-label={open ? "Hide items" : `Show ${rows.length} items`}
-          className="press flex h-8 shrink-0 items-center gap-1 rounded-full bg-white/6 pr-2.5 pl-3 text-xs text-white/75 tabular-nums hover:bg-white/10"
-        >
-          {open ? "Hide" : `${rows.length} items`}
-          <ChevronDown
-            className={cn("size-3.5 transition-transform", open && "rotate-180")}
-          />
-        </button>
-      </div>
-
-      {/* The items, one row each in a thin divided list (no boxes): name
-          and price on top; when it's due, its bar, and pause / delete below.
-          Tapping the top line edits that item. */}
-      {open && (
-        <ul className="-mx-1 -mb-1 flex flex-col divide-y divide-white/6 border-t border-white/6">
-          {rows.map(({ rule, next }) => {
-            const left = next ? daysFromToday(next.dueDate, now) : null;
-            const late = left !== null && left < 0;
-            const itemProgress =
-              left === null ? 0 : late ? 1 : Math.min(Math.max(1 - left / cycleDays(rule), 0.04), 1);
-            const name = rule.note || shortSchedule(rule);
-            const when = rule.paused
-              ? "Paused"
-              : next && left !== null
-                ? dueSentence(left, income).toLowerCase()
-                : "No upcoming date";
-            return (
-              <li key={rule.id} className="flex flex-col gap-2.5 px-1 py-3.5">
-                <button
-                  type="button"
-                  onClick={() => onEdit(rule)}
-                  aria-label={`Edit ${name}`}
-                  className={cn(
-                    "press [--press-to:0.98] -m-1 flex items-center gap-3 rounded-xl p-1 text-left active:bg-white/4",
-                    rule.paused && "opacity-50",
-                  )}
-                >
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm text-white/90">{name}</span>
-                    <span
-                      className={cn(
-                        "block text-xs leading-snug text-pretty tabular-nums",
-                        late && !rule.paused ? "text-amber-300/90" : "text-white/45",
-                      )}
-                    >
-                      {rule.note ? `${shortSchedule(rule)} · ${when}` : when}
-                    </span>
-                  </span>
-                  <span
-                    className={cn(
-                      "shrink-0 text-sm font-medium tabular-nums",
-                      income ? "text-[#ffe4d6]" : "text-white",
-                    )}
-                  >
-                    {income ? "+" : ""}
-                    {formatCurrency(rule.amount)}
-                  </span>
-                </button>
-
-                <div className="flex items-center gap-3">
-                  <div className="min-w-0 flex-1">
-                    {rule.paused || !next ? (
-                      <div className="h-1.5 rounded-full bg-white/8" aria-hidden="true" />
-                    ) : (
-                      <ProgressBar
-                        value={itemProgress}
-                        tone={late ? "amber" : income ? "pale" : "ember"}
-                      />
-                    )}
-                  </div>
-                  {/* Same 6px pair spacing as the single-rule card. */}
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    <RowIconButton
-                      aria-label={rule.paused ? `Resume ${name}` : `Pause ${name}`}
-                      onClick={() => onTogglePause(rule)}
-                      className={rule.paused ? RESUME_BUTTON_CLASS : "bg-white/6"}
-                    >
-                      {rule.paused ? <Play /> : <Pause />}
-                    </RowIconButton>
-                    <RowIconButton
-                      aria-label={`Delete ${name}`}
-                      onClick={() => onDelete(rule)}
-                      className="bg-white/6"
-                    >
-                      <Trash2 />
-                    </RowIconButton>
-                  </div>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </div>
-  );
-}
-
-/** Resume on a paused rule: the app's blue, so the way back stands out. */
-const RESUME_BUTTON_CLASS =
-  "bg-[#e0703f]/20 text-[#ffd0b8] ring-1 ring-[#e0703f]/30 hover:bg-[#e0703f]/30 hover:text-white";
 
 /** "Every 1st", "Every Mon", "Yearly · Nov 5": the schedule in a few words. */
 function shortSchedule(rule: RecurringRule) {
@@ -392,50 +58,52 @@ function shortSchedule(rule: RecurringRule) {
   return `Every ${ordinal(clampDayOfMonth(rule.dayOfMonth))}`;
 }
 
-/** Groups rules by category (case- and space-insensitive), keeping order. */
-function groupByCategory(rows: RuleRow[]) {
-  const groups = new Map<string, RuleRow[]>();
-  for (const row of rows) {
-    const key = row.rule.category.trim().toLowerCase();
-    const list = groups.get(key);
-    if (list) list.push(row);
-    else groups.set(key, [row]);
-  }
-  return [...groups.values()];
+/** First and last moment of the month containing `now`. */
+function monthBounds(now: number) {
+  const date = new Date(now);
+  return {
+    start: new Date(date.getFullYear(), date.getMonth(), 1).getTime(),
+    end: new Date(date.getFullYear(), date.getMonth() + 1, 1).getTime() - 1,
+    days: daysInMonth(date.getFullYear(), date.getMonth()),
+  };
 }
 
-/** Last moment of the month containing `now`. */
-function endOfMonth(now: number) {
-  const date = new Date(now);
-  return new Date(date.getFullYear(), date.getMonth() + 1, 1).getTime() - 1;
+/** "Today", "3 days", "Overdue" — the short status chip for a row. */
+function statusChip(rule: RecurringRule, next: RecurringOccurrence | null, now: number) {
+  if (rule.paused) return { text: "Paused", tone: "muted" as const };
+  if (!next) return { text: "No date", tone: "muted" as const };
+  const days = daysFromToday(next.dueDate, now);
+  if (days < 0) return { text: "Overdue", tone: "late" as const };
+  if (days === 0) return { text: "Today", tone: "soon" as const };
+  if (days === 1) return { text: "Tomorrow", tone: "soon" as const };
+  return { text: `${days} days`, tone: days <= 3 ? ("soon" as const) : ("muted" as const) };
 }
+
+type RuleRow = { rule: RecurringRule; next: RecurringOccurrence | null };
 
 /**
- * The recurring page: what's still due this month in the hero, the entries
- * waiting for a confirm, and every rule with its schedule and next date.
- * Reads from `RecurringProvider`, which lives in the root layout.
+ * The recurring page: what's due this month in the hero with the month's
+ * schedule on a line, what needs you next when collapsed, and every rule
+ * grouped as bills or income. Reads from `RecurringProvider`.
  */
 export function RecurringView() {
   const { rules, due, now, addRule, updateRule, removeRule, restoreRule, setPaused, isLoaded } =
     useRecurring();
 
   const [dialogOpen, setDialogOpen] = React.useState(false);
-  /**
-   * Bumped every time the form opens, so it remounts empty: nothing from
-   * the last submission (or a cancelled draft) is left in it.
-   */
+  /** Bumped every time the form opens, so it remounts empty. */
   const [formKey, setFormKey] = React.useState(0);
   const [editing, setEditing] = React.useState<RecurringRule | null>(null);
 
-  // Unconfirmed occurrences through the end of this month, overdue included:
-  // the money still expected to go out (and come in) before the month ends.
+  const bounds = React.useMemo(() => monthBounds(now), [now]);
+
+  // Unconfirmed occurrences through the end of this month, overdue included.
   const month = React.useMemo(() => {
-    const until = endOfMonth(now);
     let expense = 0;
     let income = 0;
     let bills = 0;
     for (const rule of rules) {
-      for (const occurrence of pendingOccurrences(rule, until)) {
+      for (const occurrence of pendingOccurrences(rule, bounds.end)) {
         if (occurrence.type === "income") {
           income += occurrence.amount;
         } else {
@@ -445,21 +113,29 @@ export function RecurringView() {
       }
     }
     return { expense, income, bills };
-  }, [rules, now]);
+  }, [rules, bounds.end]);
 
-  const rows = React.useMemo(
+  // Everything scheduled this month, handled or not, for the hero's line.
+  const schedule = React.useMemo(
+    () =>
+      rules
+        .flatMap((rule) => occurrencesBetween(rule, bounds.start, bounds.end))
+        .sort((a, b) => a.dueDate - b.dueDate),
+    [rules, bounds.start, bounds.end],
+  );
+
+  const rows = React.useMemo<RuleRow[]>(
     () =>
       rules
         .map((rule) => ({ rule, next: nextOccurrence(rule) }))
-        // Active first, soonest first; paused rules sink to the bottom.
         .sort((a, b) => {
           if (a.rule.paused !== b.rule.paused) return a.rule.paused ? 1 : -1;
           return (a.next?.dueDate ?? Infinity) - (b.next?.dueDate ?? Infinity);
         }),
     [rules],
   );
+  const activeCount = rules.filter((rule) => !rule.paused).length;
 
-  // Bills and income apart, each with what it comes to per month.
   const groups = React.useMemo(
     () =>
       (["expense", "income"] as const).map((type) => {
@@ -476,8 +152,23 @@ export function RecurringView() {
     [rows],
   );
 
+  // What's coming next that isn't already waiting (due or overdue).
+  const upcoming = React.useMemo(
+    () =>
+      rows
+        .filter((row) => !row.rule.paused && row.next && daysFromToday(row.next.dueDate, now) > 0)
+        .slice(0, 2),
+    [rows, now],
+  );
+
   function openEdit(rule: RecurringRule) {
     setEditing(rule);
+    setDialogOpen(true);
+    setFormKey((key) => key + 1);
+  }
+
+  function openCreate() {
+    setEditing(null);
     setDialogOpen(true);
     setFormKey((key) => key + 1);
   }
@@ -485,12 +176,6 @@ export function RecurringView() {
   function togglePause(rule: RecurringRule) {
     setPaused(rule.id, !rule.paused);
     toast.success(rule.paused ? `Resumed ${rule.category}` : `Paused ${rule.category}`);
-  }
-
-  function openCreate() {
-    setEditing(null);
-    setDialogOpen(true);
-    setFormKey((key) => key + 1);
   }
 
   function handleSubmit(input: RecurringRuleInput) {
@@ -524,92 +209,107 @@ export function RecurringView() {
   return (
     <>
       <ExpandableSheet
-        hint="Swipe up for your recurring entries"
+        hint="Swipe up for all recurring"
         hero={
           <AppHero
-            label="Due this month"
-            value={<AnimatedNumber value={month.expense} format={formatCurrency} />}
+            eyebrow="Recurring"
+            title={rules.length === 0 ? "Nothing set up" : `${activeCount} active`}
             action={{ label: "Add recurring", onClick: openCreate }}
+            body={
+              <div className="flex flex-col items-center">
+                <p className="text-[13px] text-white/70">Still due this month</p>
+                <HeroFigure className="mt-0.5">
+                  <HeroAmount value={month.expense} />
+                </HeroFigure>
+                <p className="mt-1 text-[13px] text-white/60">{summary}</p>
+              </div>
+            }
           >
-            <p className="mt-1 text-xs text-white/55">{summary}</p>
+            {/* Shown whenever something is active, even if nothing falls in
+                this month yet (a rule added after its day starts next month). */}
+            {activeCount > 0 && (
+              <ScheduleCard
+                schedule={schedule}
+                bounds={bounds}
+                now={now}
+                bills={groups[0].perMonth}
+                income={groups[1].perMonth}
+                nextUp={rows.find((row) => !row.rule.paused && row.next)?.next ?? null}
+              />
+            )}
           </AppHero>
         }
-        details={
-          <div className="flex flex-col gap-8">
-            {due.length > 0 && (
-              <SheetSection title="Waiting for you" subtitle="Confirm to add it to your history">
-                <RecurringDueCard showHeader={false} />
-              </SheetSection>
-            )}
-
-            <SheetSection
-              title="Your recurring"
-              subtitle="Tap one to edit. Nothing is added until you confirm it."
-            >
-              {!isLoaded ? (
-                <Card className="gap-2 py-4">
-                  {[0, 1, 2].map((index) => (
-                    <div key={index} className="h-14 animate-pulse rounded-2xl bg-white/5" />
+        peek={() =>
+          !isLoaded ? (
+            <div className="glass-card h-32 animate-pulse" />
+          ) : rules.length === 0 ? (
+            <EmptyRecurring onAdd={openCreate} />
+          ) : (
+            <div className="flex flex-col gap-2">
+              <RecurringDueCard compact />
+              {upcoming.length > 0 ? (
+                <section aria-label="Coming up" className="glass-card flex flex-col py-1">
+                  <p className="px-3.5 pt-2.5 pb-1 text-[11px] text-white/50">Coming up</p>
+                  {upcoming.map((row) => (
+                    <RuleRowItem key={row.rule.id} row={row} now={now} onEdit={() => openEdit(row.rule)} showDate />
                   ))}
-                </Card>
-              ) : rows.length === 0 ? (
-                <Card className="items-center justify-center gap-2 px-6 py-10 text-center">
-                  <Repeat className="size-5 text-white/50" />
-                  <p className="text-sm font-medium text-white">No recurring entries yet</p>
-                  <p className="text-xs text-white/50">
-                    Add rent, salary or a subscription once, then confirm it with a tap
-                    each time it comes round.
-                  </p>
-                  <SheetButton className="mt-2" onClick={openCreate}>
-                    <Repeat />
-                    Add recurring
-                  </SheetButton>
-                </Card>
+                </section>
               ) : (
-                <div className="flex flex-col gap-8">
-                  {groups.map((group, groupIndex) =>
-                    group.rows.length === 0 ? null : (
-                      <div
-                        key={group.type}
-                        className="rise flex flex-col gap-3"
-                        style={{ "--i": groupIndex } as React.CSSProperties}
-                      >
-                        <div className="flex items-baseline justify-between px-1">
-                          <h3 className="text-xs font-medium text-white/55">{group.title}</h3>
-                          <span className="text-xs tabular-nums text-white/45">
-                            ≈ {formatCurrency(group.perMonth)} a month
-                          </span>
-                        </div>
-                        {/* Rules sharing a category merge into one card. */}
-                        {groupByCategory(group.rows).map((items) =>
-                          items.length > 1 ? (
-                            <RecurringCategoryGroupCard
-                              key={items[0].rule.id}
-                              rows={items}
-                              now={now}
-                              onEdit={openEdit}
-                              onTogglePause={togglePause}
-                              onDelete={handleDelete}
-                            />
-                          ) : (
-                            <RecurringRuleCard
-                              key={items[0].rule.id}
-                              rule={items[0].rule}
-                              next={items[0].next}
-                              now={now}
-                              onEdit={() => openEdit(items[0].rule)}
-                              onTogglePause={() => togglePause(items[0].rule)}
-                              onDelete={() => handleDelete(items[0].rule)}
-                            />
-                          ),
-                        )}
-                      </div>
-                    ),
-                  )}
-                </div>
+                due.length === 0 && (
+                  <p className="glass-card flex items-center justify-center gap-2 px-5 py-4 text-xs text-white/55">
+                    <Check className="size-3.5 text-[#f9b48c]" />
+                    All caught up for now
+                  </p>
+                )
               )}
-            </SheetSection>
-          </div>
+            </div>
+          )
+        }
+        details={
+          <SheetSection
+            title="Your recurring"
+            subtitle="Tap one to edit · nothing is added until you confirm"
+            action={<SheetLink onClick={openCreate}>Add</SheetLink>}
+          >
+            {rows.length === 0 ? (
+              <EmptyRecurring onAdd={openCreate} />
+            ) : (
+              <div className="flex flex-col gap-5">
+                {groups.map((group) =>
+                  group.rows.length === 0 ? null : (
+                    <div key={group.type} className="flex flex-col gap-2">
+                      <div className="flex items-baseline justify-between px-1 text-[11px]">
+                        <h3 className="text-white/65">{group.title}</h3>
+                        <span className="tabular-nums text-white/40">
+                          ≈ {formatCurrency(group.perMonth)} a month
+                        </span>
+                      </div>
+                      <div className="glass-card flex flex-col py-1">
+                        {group.rows.map((row) => (
+                          <RuleRowItem
+                            key={row.rule.id}
+                            row={row}
+                            now={now}
+                            onEdit={() => openEdit(row.rule)}
+                            onTogglePause={() => togglePause(row.rule)}
+                            onDelete={() => handleDelete(row.rule)}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  ),
+                )}
+                <button
+                  type="button"
+                  onClick={openCreate}
+                  className="press [--press-to:0.98] flex h-12 items-center justify-center gap-1.5 rounded-[1.15rem] text-[13px] text-[#f9b48c] ring-1 ring-[#f0956a]/30 ring-inset [background-image:repeating-linear-gradient(135deg,rgba(240,149,106,0.05)_0_6px,transparent_6px_12px)]"
+                >
+                  <Plus className="size-4" />
+                  Add recurring
+                </button>
+              </div>
+            )}
+          </SheetSection>
         }
       />
 
@@ -620,7 +320,243 @@ export function RecurringView() {
         initial={editing ?? undefined}
         onSubmit={handleSubmit}
       />
-
     </>
+  );
+}
+
+/**
+ * One rule as a glass row: category tile, name with its schedule (or next
+ * date), the amount and a status chip. Tapping opens the editor; the "⋯"
+ * menu pauses, resumes or deletes. Paused rules are dimmed.
+ */
+function RuleRowItem({
+  row,
+  now,
+  onEdit,
+  onTogglePause,
+  onDelete,
+  showDate = false,
+}: {
+  row: RuleRow;
+  now: number;
+  onEdit: () => void;
+  onTogglePause?: () => void;
+  onDelete?: () => void;
+  /** Show the next date instead of the schedule (the "Coming up" card). */
+  showDate?: boolean;
+}) {
+  const { rule, next } = row;
+  const income = rule.type === "income";
+  const chip = statusChip(rule, next, now);
+  const per = rule.frequency === "weekly" ? "/wk" : rule.frequency === "yearly" ? "/yr" : "";
+
+  return (
+    <div className={cn("flex items-center gap-2 px-3.5 py-2", rule.paused && "opacity-50")}>
+      <button
+        type="button"
+        onClick={onEdit}
+        aria-label={`Edit ${rule.category}`}
+        className="press [--press-to:0.98] flex min-w-0 flex-1 items-center gap-3 py-0.5 text-left"
+      >
+        <RecurringCategoryIcon type={rule.type} category={rule.category} className="rounded-xl" />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[13.5px] text-white">
+            {rule.category}
+            {rule.note && <span className="text-white/45"> · {rule.note}</span>}
+          </span>
+          <span className="block truncate text-xs text-white/45">
+            {showDate && next
+              ? new Date(next.dueDate).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })
+              : rule.paused
+                ? "Paused"
+                : shortSchedule(rule)}
+          </span>
+        </span>
+        <span className="shrink-0 text-right">
+          <span className={cn("block text-[13px] font-medium tabular-nums", income ? "text-emerald-300" : "text-white")}>
+            {income && "+"}
+            {formatCurrency(rule.amount)}
+            <span className="text-[11px] font-normal text-white/40">{per}</span>
+          </span>
+          <span
+            className={cn(
+              "mt-0.5 inline-block rounded-full px-2 py-px text-[10.5px] whitespace-nowrap",
+              chip.tone === "late"
+                ? "bg-[#f58cb4]/12 text-[#f58cb4]"
+                : chip.tone === "soon"
+                  ? "bg-[#d9531a]/14 text-[#f9b48c]"
+                  : "bg-white/7 text-white/55",
+            )}
+          >
+            {chip.text}
+          </span>
+        </span>
+      </button>
+      {onTogglePause && onDelete && (
+        <RuleMenu label={rule.category} paused={rule.paused} onEdit={onEdit} onTogglePause={onTogglePause} onDelete={onDelete} />
+      )}
+    </div>
+  );
+}
+
+function RuleMenu({
+  label,
+  paused,
+  onEdit,
+  onTogglePause,
+  onDelete,
+}: {
+  label: string;
+  paused: boolean;
+  onEdit: () => void;
+  onTogglePause: () => void;
+  onDelete: () => void;
+}) {
+  const item = "gap-2.5 rounded-xl px-3 py-2.5 text-[13px] text-white/85 focus:bg-white/8 [&_svg]:size-4 [&_svg]:text-white/50";
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        aria-label={`More for ${label}`}
+        className="press press-icon flex size-8 shrink-0 items-center justify-center rounded-full text-white/45 hover:bg-white/8 hover:text-white"
+      >
+        <MoreHorizontal className="size-4" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-44">
+        <DropdownMenuItem className={item} onClick={onEdit}>
+          <Pencil />
+          Edit
+        </DropdownMenuItem>
+        <DropdownMenuItem className={item} onClick={onTogglePause}>
+          {paused ? <Play /> : <Pause />}
+          {paused ? "Resume" : "Pause"}
+        </DropdownMenuItem>
+        <DropdownMenuItem className={cn(item, "text-[#f58cb4] [&_svg]:text-[#f58cb4]/80")} onClick={onDelete}>
+          <Trash2 />
+          Delete
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+/**
+ * The hero card: this month's payments on one line. Handled bills are
+ * filled ember, ones still to pay are outlined, income is neutral, and a
+ * white tick marks today. Bills and income per month sit above it.
+ */
+function ScheduleCard({
+  schedule,
+  bounds,
+  now,
+  bills,
+  income,
+  nextUp,
+}: {
+  schedule: (RecurringOccurrence & { handled: boolean })[];
+  bounds: { start: number; end: number; days: number };
+  now: number;
+  bills: number;
+  income: number;
+  /** The next occurrence of any active rule, for when this month is empty. */
+  nextUp: RecurringOccurrence | null;
+}) {
+  const today = new Date(now).getDate();
+  const position = (day: number) => 3 + ((day - 1) / Math.max(1, bounds.days - 1)) * 94;
+  const monthShort = new Date(now).toLocaleDateString("en-US", { month: "short" });
+  // One marker per day; a day with several entries shows its count.
+  const byDay = new Map<number, (typeof schedule)[number][]>();
+  for (const occurrence of schedule) {
+    const day = new Date(occurrence.dueDate).getDate();
+    byDay.set(day, [...(byDay.get(day) ?? []), occurrence]);
+  }
+
+  return (
+    <HeroCard>
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="text-[10.5px] tracking-[0.04em] text-white/60 uppercase">This month</p>
+        <p className="truncate text-[12.5px] text-white">
+          Bills ৳{formatCompactNumber(Math.round(bills))}
+          {income > 0 && ` · Income ৳${formatCompactNumber(Math.round(income))}`}
+        </p>
+      </div>
+      <div className="relative mt-3 h-11" role="list" aria-label="This month's schedule">
+        <span className="absolute inset-x-0 top-[1.85rem] h-0.5 rounded-full bg-white/12">
+          <i
+            className="absolute inset-y-0 left-0 rounded-full bg-linear-to-r from-[#6e1f08] to-[#f07a3a]"
+            style={{ width: `${position(today)}%` }}
+          />
+        </span>
+        <span
+          aria-hidden="true"
+          className="absolute top-[1.45rem] h-3.5 w-0.5 -translate-x-1/2 rounded-full bg-white"
+          style={{ left: `${position(today)}%` }}
+        />
+        {byDay.size === 0 && (
+          <p className="absolute inset-x-0 top-0 truncate text-center text-[11px] text-white/55">
+            Nothing scheduled this month
+            {nextUp &&
+              ` · next: ${nextUp.category} on ${new Date(nextUp.dueDate).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`}
+          </p>
+        )}
+        {[...byDay.entries()].map(([day, items]) => {
+          const income = items.every((o) => o.type === "income");
+          const paid = items.every((o) => o.handled);
+          return (
+            <span
+              key={day}
+              role="listitem"
+              aria-label={`${day} ${monthShort}: ${items.map((o) => o.category).join(", ")}${paid ? ", done" : ""}`}
+              className="absolute top-0 flex -translate-x-1/2 flex-col items-center gap-1"
+              style={{ left: `${position(day)}%` }}
+            >
+              <span className="text-[10px] leading-none tabular-nums text-white/65">
+                {day}
+                {items.length > 1 && <span className="text-white/40">·{items.length}</span>}
+              </span>
+              <i
+                className={cn(
+                  "mt-[0.55rem] size-2.5 rounded-full shadow-[0_0_0_3px_rgba(16,6,3,0.7)]",
+                  income
+                    ? paid
+                      ? "bg-white/70"
+                      : "bg-transparent ring-[1.5px] ring-white/70 ring-inset"
+                    : paid
+                      ? "bg-[#f07a3a]"
+                      : "bg-transparent ring-[1.5px] ring-[#f5a37a] ring-inset",
+                )}
+              />
+            </span>
+          );
+        })}
+      </div>
+      <div className="mt-1 flex justify-between text-[10px] text-white/45" aria-hidden="true">
+        <span>1 {monthShort}</span>
+        <span>
+          {bounds.days} {monthShort}
+        </span>
+      </div>
+    </HeroCard>
+  );
+}
+
+function EmptyRecurring({ onAdd }: { onAdd: () => void }) {
+  return (
+    <div className="glass-card flex flex-col items-center gap-2 px-6 py-8 text-center">
+      <span className="flex size-11 items-center justify-center rounded-[0.85rem] bg-[#d9531a]/14 text-[#f9b48c]">
+        <Repeat className="size-5" />
+      </span>
+      <p className="mt-1 text-[15px] text-white">No recurring entries yet</p>
+      <p className="max-w-xs text-xs text-white/50">
+        Add rent, salary or a subscription once, then confirm it with a tap each time it comes round.
+      </p>
+      <button
+        type="button"
+        onClick={onAdd}
+        className="press mt-2 flex h-9 items-center gap-1.5 rounded-full bg-white px-4 text-[13px] font-medium text-[#170905]"
+      >
+        <Repeat className="size-3.5" />
+        Add recurring
+      </button>
+    </div>
   );
 }

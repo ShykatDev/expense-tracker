@@ -97,7 +97,7 @@ export function RecurringConfirmDialog({
           </div>
         )}
 
-        <DialogFooter className="flex-col sm:flex-row">
+        <DialogFooter className="flex-col sm:flex-row-reverse">
           <Button size="lg" onClick={handleConfirm}>
             <Check className="size-4" />
             Confirm

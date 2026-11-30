@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  ChevronRight,
   Database,
   Repeat,
   RotateCw,
@@ -9,12 +8,12 @@ import {
   Smartphone,
   Vibrate,
 } from "lucide-react";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import * as React from "react";
 import { toast } from "@yusufceng1z/ding-react";
 
 import { AccountsSection } from "@/components/accounts/accounts-section";
-import { AccountCard } from "@/components/auth/account-card";
+import { AccountCard, ProfileHeroBody } from "@/components/auth/account-card";
 import { useAccounts } from "@/components/accounts/accounts-provider";
 import { useCategories } from "@/components/categories/categories-provider";
 import { useTransactions } from "@/components/dashboard/transactions-provider";
@@ -23,14 +22,15 @@ import { useRecurring } from "@/components/recurring/recurring-provider";
 import { ExpandableSheet } from "@/components/layout/expandable-sheet";
 import {
   AppHero,
+  HeroCard,
+  HeroStat,
   SheetSection,
 } from "@/components/layout/app-shell";
+import { SettingsList, SettingsRow } from "@/components/settings/settings-row";
 import { DeleteAccountBlock } from "@/components/settings/delete-account";
 import { InstallGuideDialog } from "@/components/settings/install-guide-dialog";
 import { useTargets } from "@/components/targets/targets-provider";
-import { AnimatedNumber } from "@/components/ui/animated-number";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import {
   Dialog,
   DialogClose,
@@ -55,7 +55,6 @@ import {
   setHapticsEnabled,
   subscribeHapticsSetting,
 } from "@/lib/haptics";
-import { cn } from "@/lib/utils";
 
 /** Every key this app writes starts with this, so a reset can find them all. */
 const STORAGE_PREFIX = "expense-tracker:";
@@ -79,6 +78,7 @@ export function SettingsView({
   /** Data lives in Neon (signed in, not a guest who skipped sign-in). */
   synced?: boolean;
 }) {
+  const router = useRouter();
   const { transactions } = useTransactions();
   const { categories } = useCategories();
   const { goals } = useGoals();
@@ -144,129 +144,121 @@ export function SettingsView({
       .finally(() => window.location.replace("/"));
   }
 
+  // How long you've been tracking: from the oldest entry to now.
+  const trackingMonths = React.useMemo(() => {
+    if (transactions.length === 0) return 0;
+    const oldest = transactions.reduce((min, t) => Math.min(min, t.createdAt), Infinity);
+    const from = new Date(oldest);
+    const now = new Date();
+    return (now.getFullYear() - from.getFullYear()) * 12 + (now.getMonth() - from.getMonth()) + 1;
+  }, [transactions]);
+
   return (
     <>
       <ExpandableSheet
         hint="Swipe up for more settings"
         hero={
-          <AppHero label="Settings" value={<AnimatedNumber value={transactions.length} />}>
-            <p className="text-xs text-white/55">
-              {transactions.length === 1 ? "entry" : "entries"}
-              {synced ? ", synced to your account" : " stored on this device"}
-            </p>
-            <button
-              type="button"
-              onClick={() => setInstallOpen(true)}
-              className="press mt-5 flex h-10 items-center gap-2 rounded-full bg-white/12 pr-4 pl-3 text-sm text-white ring-1 ring-white/15 hover:bg-white/20"
-            >
-              <Smartphone className="size-4 text-white/70" />
-              Install app
-            </button>
+          <AppHero
+            eyebrow="Settings"
+            title="Pulse"
+            body={
+              <div className="flex flex-col items-center">
+                <ProfileHeroBody authEnabled={authEnabled} synced={synced} />
+                <button
+                  type="button"
+                  onClick={() => setInstallOpen(true)}
+                  className="press mt-3 flex h-8 items-center gap-1.5 rounded-full bg-[#d9531a]/14 pr-3.5 pl-3 text-xs text-[#ffd0b8] ring-1 ring-[#f0956a]/25 ring-inset"
+                >
+                  <Smartphone className="size-3.5" />
+                  Install app
+                </button>
+              </div>
+            }
+          >
+            <HeroCard>
+              <dl className="grid grid-cols-3">
+                <HeroStat label="Entries" first>
+                  <span>{transactions.length.toLocaleString("en-US")}</span>
+                </HeroStat>
+                <HeroStat label="Accounts">
+                  <span>{accounts.length}</span>
+                </HeroStat>
+                <HeroStat label="Tracking">
+                  <span>{trackingMonths}</span>
+                  <span className="hero-figure-sign ml-1">{trackingMonths === 1 ? "month" : "months"}</span>
+                </HeroStat>
+              </dl>
+            </HeroCard>
           </AppHero>
         }
         peek={() => (
-          // Sign-in first, then the accounts. (The old "Your data" counts
-          // only linked to pages the bottom bar already reaches.)
-          <div className="flex flex-col gap-10">
-            <div className="flex flex-col gap-2">
-              <AccountCard authEnabled={authEnabled} />
-              <p className="px-1 text-xs leading-relaxed text-white/45">
-                {synced
-                  ? "Your data is synced to your Google account. Goal photos stay on this device for now."
-                  : "Everything is kept in this browser only — nothing is uploaded."}
-              </p>
-            </div>
-            <AccountsSection />
+          <div className="flex flex-col gap-2">
+            <AccountCard authEnabled={authEnabled} />
+            <p className="px-1 text-xs leading-relaxed text-white/45">
+              {synced
+                ? "Your data syncs across your devices. Goal photos stay on this device for now."
+                : "Everything is kept in this browser only — nothing is uploaded."}
+            </p>
           </div>
         )}
         details={
           <>
-            <SheetSection title="Recurring">
-              <Card className="gap-0 py-1">
-                <Link
-                  href="/recurring"
-                  className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-white/4 active:bg-white/6"
-                >
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white/8">
-                    <Repeat className="size-4 text-white" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm text-white/85">Recurring transactions</span>
-                    <span className="block text-xs text-white/50">
-                      {recurringRules.length === 0
-                        ? "Rent, salary, bills — set them up once"
-                        : `${recurringRules.length} ${recurringRules.length === 1 ? "rule" : "rules"}${recurringDue.length ? ` · ${recurringDue.length} due` : ""}`}
-                    </span>
-                  </span>
-                  <ChevronRight className="size-4 shrink-0 text-white/50" />
-                </Link>
-              </Card>
+            <AccountsSection />
+
+            <SheetSection title="Recurring" subtitle="Rent, salary and bills you set up once">
+              <SettingsList>
+                <SettingsRow
+                  icon={Repeat}
+                  label="Recurring transactions"
+                  description={
+                    recurringRules.length === 0
+                      ? "Nothing set up yet"
+                      : `${recurringRules.length} ${recurringRules.length === 1 ? "rule" : "rules"}${recurringDue.length ? ` · ${recurringDue.length} due` : ""}`
+                  }
+                  onClick={() => router.push("/recurring")}
+                />
+              </SettingsList>
             </SheetSection>
 
-            <SheetSection title="App">
-              <Card className="gap-0 py-1">
-                <label className="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left">
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white/8">
-                    <Vibrate className="size-4 text-white" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm text-white/85">Haptics</span>
-                    <span className="block text-xs text-white/50">
-                      A light tap for swipes, saves and budget warnings
-                    </span>
-                  </span>
-                  <Switch checked={haptics} onCheckedChange={handleHapticsChange} />
+            <SheetSection title="App" subtitle="How Pulse feels on this device">
+              <SettingsList>
+                <label className="cursor-pointer">
+                  <SettingsRow
+                    icon={Vibrate}
+                    label="Haptics"
+                    description="A light tap for swipes, saves and warnings"
+                    trailing={<Switch checked={haptics} onCheckedChange={handleHapticsChange} />}
+                  />
                 </label>
-                <button
-                  type="button"
+                <SettingsRow
+                  icon={Smartphone}
+                  label="Install app"
+                  description="Add Pulse to your home screen"
+                  onClick={() => setInstallOpen(true)}
+                />
+                <SettingsRow
+                  icon={RotateCw}
+                  label={reloading ? "Reloading…" : "Reload app"}
+                  description="Pick up the latest version · your data stays"
                   onClick={handleReload}
                   disabled={reloading}
-                  className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-white/4 active:bg-white/6 disabled:opacity-60"
-                >
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white/8">
-                    <RotateCw className={cn("size-4 text-white", reloading && "animate-spin")} />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm text-white/85">
-                      {reloading ? "Reloading…" : "Reload app"}
-                    </span>
-                    <span className="block text-xs text-white/50">
-                      Refresh to pick up the latest version. Your data stays.
-                    </span>
-                  </span>
-                  <ChevronRight className="size-4 shrink-0 text-white/50" />
-                </button>
-              </Card>
+                  spinning={reloading}
+                />
+              </SettingsList>
             </SheetSection>
 
-            <SheetSection title="Danger zone">
-              {/* Amber: clears your entries but keeps the account. Red is kept
-                  for deleting the account itself, below. */}
-              <div className="flex flex-col gap-4 rounded-3xl bg-amber-500/8 p-5 ring-1 ring-amber-400/15">
-                <div className="flex items-start gap-3">
-                  <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-amber-500/15 text-amber-300">
-                    <Database className="size-4" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-white">Reset all data</p>
-                    <p className="mt-0.5 text-xs leading-relaxed text-white/50">
-                      Permanently deletes every transaction, custom category,
-                      target, goal, account and transfer, and restores the
-                      defaults. This can&apos;t be undone.
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
+            <SheetSection title="Danger zone" subtitle="Both need you to hold to confirm">
+              <SettingsList>
+                <SettingsRow
+                  icon={Database}
+                  label="Reset all data"
+                  description="Delete every entry and restore the defaults"
+                  danger
                   onClick={() => setConfirmOpen(true)}
-                  className="press [--press-to:0.98] flex h-12 items-center justify-center gap-2 rounded-full bg-amber-500/15 px-5 text-sm font-medium text-amber-200 ring-1 ring-amber-400/30 hover:bg-amber-500/25"
-                >
-                  <Trash2 className="size-4" />
-                  Reset all data
-                </button>
-              </div>
-              {/* Only for synced users: guests have no account to delete. */}
-              {synced && <DeleteAccountBlock />}
+                />
+                {/* Only for synced users: guests have no account to delete. */}
+                {synced && <DeleteAccountBlock />}
+              </SettingsList>
             </SheetSection>
           </>
         }

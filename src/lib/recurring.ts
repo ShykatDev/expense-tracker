@@ -167,6 +167,24 @@ function toOccurrence(rule: RecurringRule, dueDate: number, key: string): Recurr
 }
 
 /**
+ * Every occurrence of an active rule between `from` and `until` (inclusive),
+ * handled or not: for drawing a month's schedule. Paused rules have none.
+ */
+export function occurrencesBetween(rule: RecurringRule, from: number, until: number) {
+  if (rule.paused) return [];
+  const result: (RecurringOccurrence & { handled: boolean })[] = [];
+  for (const occurrence of walkOccurrences(rule)) {
+    if (occurrence.dueDate > until) break;
+    if (occurrence.dueDate < from) continue;
+    result.push({
+      ...toOccurrence(rule, occurrence.dueDate, occurrence.periodKey),
+      handled: isHandled(rule, occurrence.periodKey),
+    });
+  }
+  return result;
+}
+
+/**
  * The rule's unhandled occurrences falling on or before `until`, oldest
  * first. Past ones are included, so two months away from the app means two
  * rents waiting. Paused rules have none.

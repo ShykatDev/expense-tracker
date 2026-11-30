@@ -514,7 +514,7 @@ export function GoalDialog({
           ) : null}
         </div>
 
-        <DialogFooter className="flex-col sm:flex-row">
+        <DialogFooter className="flex-col sm:flex-row-reverse">
           <Button size="lg" onClick={handleSubmit}>
             {mode === "create" ? "Add goal" : "Save changes"}
           </Button>

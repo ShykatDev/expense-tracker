@@ -436,7 +436,7 @@ export function RecurringRuleDialog({
           )}
         </div>
 
-        <DialogFooter className="flex-col sm:flex-row">
+        <DialogFooter className="flex-col sm:flex-row-reverse">
           {step === "when" ? (
             <Button size="lg" onClick={handleSubmit}>
               {initial ? "Save changes" : "Add recurring"}

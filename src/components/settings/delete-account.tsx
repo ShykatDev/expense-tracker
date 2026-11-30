@@ -16,6 +16,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { SettingsRow } from "@/components/settings/settings-row";
 import { HoldButton } from "@/components/ui/hold-button";
 import { clearGoalImages } from "@/lib/goal-images";
 import { endGuestMode } from "@/lib/guest";
@@ -63,28 +64,13 @@ export function DeleteAccountBlock() {
 
   return (
     <>
-      <div className="flex flex-col gap-4 rounded-3xl bg-rose-500/8 p-5 ring-1 ring-rose-400/15">
-        <div className="flex items-start gap-3">
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-rose-500/15 text-rose-300">
-            <UserX className="size-4" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-sm font-medium text-white">Delete my account</p>
-            <p className="mt-0.5 text-xs leading-relaxed text-white/50">
-              Removes your account and everything synced to it, on every device. You can
-              sign in again later, but you&apos;ll start from nothing.
-            </p>
-          </div>
-        </div>
-        <Button
-          variant="destructive"
-          size="lg"
-          onClick={() => setOpen(true)}
-        >
-          <UserX />
-          Delete my account
-        </Button>
-      </div>
+      <SettingsRow
+        icon={UserX}
+        label="Delete account"
+        description="Removes your account and everything synced to it"
+        danger
+        onClick={() => setOpen(true)}
+      />
 
       <Dialog open={open} onOpenChange={(next) => !deleting && setOpen(next)}>
         <DialogContent>

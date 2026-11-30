@@ -198,7 +198,7 @@ export function TransferDialog({
           </div>
         </div>
 
-        <DialogFooter className="flex-col sm:flex-row">
+        <DialogFooter className="flex-col sm:flex-row-reverse">
           <Button size="lg" onClick={handleSubmit}>
             Transfer
           </Button>

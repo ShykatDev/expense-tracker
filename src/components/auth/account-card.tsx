@@ -80,7 +80,7 @@ function SessionAccountCard() {
             onClick={handleSignOut}
             disabled={signingOut}
             aria-label="Sign out"
-            className="press flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs text-white/60 ring-1 ring-white/12 hover:bg-white/6 hover:text-white disabled:opacity-60"
+            className="press flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-white/6 px-3 text-xs text-white/75 ring-1 ring-white/10 ring-inset hover:bg-white/10 hover:text-white disabled:opacity-60"
           >
             <LogOut className="size-3.5" />
             {signingOut ? "Signing out…" : "Sign out"}
@@ -141,7 +141,7 @@ function AccountRow({
     <SheetSection title="Sign-in & sync">
       {/* Not the shared Card: it treats a leading <img> as a cover photo
           (no top padding, square corners), which squashed the avatar. */}
-      <div className="flex items-center gap-3.5 rounded-3xl bg-white/6 p-4">
+      <div className="glass-card flex items-center gap-3.5 p-4">
         <span className="relative shrink-0">
           {avatar}
           {/* Which provider this account is signed in with. */}
@@ -160,5 +160,70 @@ function AccountRow({
         {action}
       </div>
     </SheetSection>
+  );
+}
+
+/**
+ * Settings' hero: the person's avatar (photo, or initial in ember), name and
+ * whether their data syncs. Guests and servers without sign-in get a quiet
+ * "This device" version.
+ */
+export function ProfileHeroBody({ authEnabled, synced }: { authEnabled: boolean; synced: boolean }) {
+  return authEnabled ? <SessionProfile synced={synced} /> : <Profile name="This device" synced={false} />;
+}
+
+function SessionProfile({ synced }: { synced: boolean }) {
+  const { data, isPending } = useSession();
+  const user = data?.user;
+  return (
+    <Profile
+      name={isPending ? "" : (user?.name ?? "Guest")}
+      image={user?.image ?? undefined}
+      synced={synced && Boolean(user)}
+      pending={isPending}
+    />
+  );
+}
+
+function Profile({
+  name,
+  image,
+  synced,
+  pending = false,
+}: {
+  name: string;
+  image?: string;
+  synced: boolean;
+  pending?: boolean;
+}) {
+  return (
+    <div className="flex flex-col items-center gap-2">
+      {pending ? (
+        <span className="block size-16 animate-pulse rounded-full bg-white/10" />
+      ) : image ? (
+        // eslint-disable-next-line @next/next/no-img-element -- Google avatar URL
+        <img
+          src={image}
+          alt=""
+          referrerPolicy="no-referrer"
+          className="size-16 rounded-full object-cover shadow-[0_0_0_4px_rgba(255,255,255,0.08),0_14px_30px_-12px_rgba(217,83,26,0.8)]"
+        />
+      ) : (
+        <span className="flex size-16 items-center justify-center rounded-full bg-linear-to-br from-[#f08a4c] to-[#8f2a10] text-2xl font-light text-white shadow-[inset_0_1px_0_rgba(255,230,210,0.45),0_0_0_4px_rgba(255,255,255,0.08),0_14px_30px_-12px_rgba(217,83,26,0.8)]">
+          {name.trim()[0]?.toUpperCase() ?? "?"}
+        </span>
+      )}
+      <p className="text-xl font-light text-white">{name || "\u00a0"}</p>
+      <p className="flex items-center gap-1.5 text-xs text-white/70">
+        <i
+          className={
+            synced
+              ? "size-1.5 rounded-full bg-emerald-300 shadow-[0_0_8px_rgba(110,231,183,0.7)]"
+              : "size-1.5 rounded-full bg-white/50"
+          }
+        />
+        {synced ? "Synced to your account" : "Saved on this device"}
+      </p>
+    </div>
   );
 }

@@ -29,11 +29,11 @@ import { ExpandableSheet } from "@/components/layout/expandable-sheet";
 import {
   AppHero,
   HeroAmount,
+  HeroCard,
   HeroFigure,
   SheetLink,
   SheetSection,
 } from "@/components/layout/app-shell";
-import { FrostPanel } from "@/components/layout/hero-backdrop";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -711,7 +711,7 @@ function CompletedGoalDialog({
               </div>
             )}
 
-            <DialogFooter className="flex-col sm:flex-row">
+            <DialogFooter className="flex-col sm:flex-row-reverse">
               <Button size="lg" onClick={() => onReopen(current)}>
                 <RotateCcw className="size-4" />
                 Reopen goal
@@ -1013,20 +1013,7 @@ function GoalQueueCard({
   const readyEdge = Math.max(0, ...placed.filter((p) => p.months === 0).map(() => position(0)));
 
   return (
-    <div className="glass-edge relative isolate mt-6 w-full overflow-hidden rounded-[1.6rem] px-3.5 pt-3.5 pb-3 text-left shadow-[0_24px_44px_-22px_rgba(0,0,0,0.85)] [@media(max-height:760px)]:mt-4">
-      <FrostPanel />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10"
-        style={{
-          background:
-            "radial-gradient(90% 70% at 100% 0%, rgba(255,140,80,0.18), transparent 65%), " +
-            "linear-gradient(180deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0.02) 45%, rgba(0,0,0,0.12) 100%), " +
-            "rgba(16,6,3,0.44)",
-        }}
-      />
-      <div aria-hidden="true" className="film-grain pointer-events-none absolute inset-0 -z-10" />
-      <div aria-hidden="true" className="edge-light" />
+    <HeroCard>
 
       <div className="flex items-baseline justify-between gap-3">
         <p className="text-[10.5px] tracking-[0.04em] text-white/60 uppercase">Goal queue</p>
@@ -1083,7 +1070,7 @@ function GoalQueueCard({
           {unplaced} {unplaced === 1 ? "goal has" : "goals have"} no estimate yet
         </p>
       )}
-    </div>
+    </HeroCard>
   );
 }
 

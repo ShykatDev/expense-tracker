@@ -135,7 +135,7 @@ export function CategoryDialog({
           </div>
         </div>
 
-        <DialogFooter className="flex-col sm:flex-row">
+        <DialogFooter className="flex-col sm:flex-row-reverse">
           <Button size="lg" onClick={handleSubmit}>
             {mode === "create" ? "Add category" : "Save changes"}
           </Button>

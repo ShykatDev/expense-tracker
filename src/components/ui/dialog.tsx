@@ -125,7 +125,9 @@ function DialogFooter({
     <div
       data-slot="dialog-footer"
       className={cn(
-        "flex flex-col gap-2 pt-1 sm:flex-row sm:[&>*]:flex-1",
+        // The main action comes first in markup: on top when stacked, on
+        // the right when side by side.
+        "flex flex-col gap-2 pt-1 sm:flex-row-reverse sm:[&>*]:flex-1",
         className
       )}
       {...props}

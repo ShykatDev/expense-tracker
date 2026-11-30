@@ -109,7 +109,7 @@ export function ConfirmTransactionActionDialog({
           </p>
         )}
 
-        <DialogFooter className="flex-col sm:flex-row">
+        <DialogFooter className="flex-col sm:flex-row-reverse">
           {isDelete ? (
             <Button variant="destructive" size="lg" onClick={onConfirm}>
               <Trash2 className="size-4" />

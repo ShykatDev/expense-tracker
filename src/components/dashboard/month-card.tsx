@@ -2,7 +2,7 @@
 
 import * as React from "react";
 
-import { FrostPanel } from "@/components/layout/hero-backdrop";
+import { HeroCard } from "@/components/layout/app-shell";
 import type { MonthPlan } from "@/lib/month-plan";
 import { formatCompactNumber } from "@/lib/transactions";
 import { cn } from "@/lib/utils";
@@ -26,21 +26,7 @@ export function MonthCard({ plan, monthAnchor }: { plan: MonthPlan; monthAnchor:
     : null;
 
   return (
-    <div className="glass-edge relative isolate mt-6 w-full overflow-hidden rounded-[1.6rem] px-3.5 pt-3.5 pb-3 text-left shadow-[0_24px_44px_-22px_rgba(0,0,0,0.85)] [@media(max-height:760px)]:mt-4">
-      <FrostPanel />
-      {/* Warm tint lit from the top right, over the frosted copy. */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10"
-        style={{
-          background:
-            "radial-gradient(90% 70% at 100% 0%, rgba(255,140,80,0.18), transparent 65%), " +
-            "linear-gradient(180deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0.02) 45%, rgba(0,0,0,0.12) 100%), " +
-            "rgba(16,6,3,0.44)",
-        }}
-      />
-      <div aria-hidden="true" className="film-grain pointer-events-none absolute inset-0 -z-10" />
-      <div aria-hidden="true" className="edge-light" />
+    <HeroCard>
 
       {/* Saved is the hero's headline, so only what made it up here. */}
       <dl className="grid grid-cols-2">
@@ -80,7 +66,7 @@ export function MonthCard({ plan, monthAnchor }: { plan: MonthPlan; monthAnchor:
           {plan.days} {monthShort}
         </span>
       </div>
-    </div>
+    </HeroCard>
   );
 }
 
