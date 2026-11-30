@@ -10,8 +10,8 @@ import { BottomNav } from "@/components/layout/bottom-nav";
  *
  * Inside, a column holds each page's own hero and sheet (see
  * `ExpandableSheet`), alongside the shared month state and the navigation.
- * Below `md` the column fills the screen; from `md` up it is capped at
- * phone width (430px) and centred.
+ * On a phone the column fills the screen edge to edge; from `md` up it
+ * keeps phone width (430px), full height, centred, with a faint edge.
  */
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
@@ -19,7 +19,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
       <BalanceSummaryProvider>
         <MonthNavProvider>
           <AppScroller>
-            <div className="mx-auto flex min-h-full w-full flex-col md:max-w-[430px] md:py-6">
+            <div className="mx-auto flex min-h-full w-full flex-col md:max-w-[430px] md:border-x md:border-white/6">
               {children}
             </div>
           </AppScroller>

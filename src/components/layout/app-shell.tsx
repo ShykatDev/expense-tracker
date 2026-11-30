@@ -11,8 +11,9 @@ import { AnimatedNumber } from "@/components/ui/animated-number";
 import { cn } from "@/lib/utils";
 
 /**
- * The hero: its own rounded card, inset from the screen edge, over the
- * moving ember silk (`HeroBackdrop`). The header row (mark, optional
+ * The hero: full width and edge to edge at the top, rounded only at the
+ * bottom where it meets the sheet, over the moving ember silk
+ * (`HeroBackdrop`). The header row (mark, optional
  * greeting, month picker and the page's primary action) stays visible when
  * the sheet is open; the body below it fades as the sheet rises.
  *
@@ -50,7 +51,7 @@ export function AppHero({
       data-hero-root
       // Top padding = the status-bar inset plus a gap, so the header clears
       // the soft blur iOS draws just below the status bar in standalone mode.
-      className="hero-ground relative isolate mx-1.5 mt-1.5 overflow-hidden rounded-[2.3rem] rounded-b-[1.9rem] px-3 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-1.5 shadow-[inset_0_0_0_1px_rgba(255,200,170,0.10)]"
+      className="hero-ground relative isolate overflow-hidden rounded-b-[1.9rem] px-3 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-1.5 shadow-[inset_0_-1px_0_0_rgba(255,200,170,0.10)]"
     >
       <HeroBackdrop />
 

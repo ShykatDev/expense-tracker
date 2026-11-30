@@ -270,7 +270,7 @@ export function ExpandableSheet({
     <SheetControlsContext.Provider value={controls}>
     <div
       ref={rootRef}
-      className="reveal-target relative h-dvh overflow-hidden overscroll-none bg-black md:h-[calc(100dvh-3rem)] md:rounded-[2rem] md:border md:border-white/10"
+      className="reveal-target relative h-dvh overflow-hidden overscroll-none bg-black"
       style={{ "--sheet-p": 0 } as React.CSSProperties}
     >
       {/* The hero. Its background and header row stay; its body fades,
@@ -286,8 +286,8 @@ export function ExpandableSheet({
       {/* The sheet */}
       <div
         ref={sheetRef}
-        // Its own rounded panel, inset like the hero card above it, with a
-        // hairline top edge in ember.
+        // Full width, its rounded top separating it from the hero above,
+        // with a hairline top edge in ember.
         //
         // As the sheet is swiped up (--sheet-p 0 → 1) a soft ember glow grows
         // in its top right corner, where the hero's light comes from, and
@@ -296,7 +296,7 @@ export function ExpandableSheet({
         // changes, no backdrop blur — blur on a moving layer is what made
         // scrolling lag on iPhone. The lower part stays solid black so
         // content below reads cleanly.
-        className="absolute inset-x-1.5 bottom-0 z-10 flex flex-col rounded-t-[1.9rem] border-t border-[#f0956a]/22 shadow-[0_-20px_50px_-20px_rgba(0,0,0,0.8)] will-change-transform"
+        className="absolute inset-x-0 bottom-0 z-10 flex flex-col rounded-t-[1.9rem] border-t border-[#f0956a]/22 shadow-[0_-20px_50px_-20px_rgba(0,0,0,0.8)] will-change-transform"
         style={{
           top: "var(--compact-h, 0px)",
           background:

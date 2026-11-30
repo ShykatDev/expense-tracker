@@ -274,7 +274,7 @@ export function TransactionEntry() {
   return (
     <div
       data-transaction-entry
-      className="reveal-target mx-auto flex min-h-dvh w-full flex-col bg-white md:max-w-[430px] text-neutral-900"
+      className="reveal-target mx-auto flex min-h-dvh w-full flex-col bg-white text-neutral-900 md:max-w-[430px]"
     >
       {/* Type toggle, with a quiet way out on the left. */}
       <header className="relative flex items-center justify-center px-5 pt-[max(1.75rem,calc(env(safe-area-inset-top)+1.25rem))]">
