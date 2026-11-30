@@ -187,7 +187,7 @@ export function HistoryView() {
                       setQuery("");
                       resetPaging();
                     }}
-                    className="absolute top-1/2 right-2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-white/50 hover:bg-white/10 hover:text-white"
+                    className="press press-icon absolute top-1/2 right-2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-white/50 hover:bg-white/10 hover:text-white"
                   >
                     <X className="size-4" />
                   </button>
@@ -201,7 +201,7 @@ export function HistoryView() {
                   extraFilters ? `Filters (${extraFilters} on)` : "Filters"
                 }
                 className={cn(
-                  "relative flex size-12 shrink-0 items-center justify-center rounded-full transition-colors active:scale-95",
+                  "press relative flex size-12 shrink-0 items-center justify-center rounded-full",
                   filtersOpen
                     ? "bg-white text-black"
                     : "bg-white/6 text-white/75 hover:bg-white/10",
@@ -209,7 +209,7 @@ export function HistoryView() {
               >
                 <SlidersHorizontal className="size-4" />
                 {extraFilters > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 flex size-5 items-center justify-center rounded-full bg-[#7fa3ec] text-[10px] font-semibold text-[#0a1f52] ring-2 ring-[#141518]">
+                  <span className="absolute -top-0.5 -right-0.5 flex size-5 items-center justify-center rounded-full bg-[#e0703f] text-[10px] font-medium text-[#3a1207] ring-2 ring-[#141518]">
                     {extraFilters}
                   </span>
                 )}
@@ -301,7 +301,7 @@ export function HistoryView() {
                   <button
                     type="button"
                     onClick={clearExtraFilters}
-                    className="self-start rounded-full px-3 py-1.5 text-xs text-white/60 ring-1 ring-white/12 transition-colors hover:bg-white/6 hover:text-white"
+                    className="press self-start rounded-full px-3 py-1.5 text-xs text-white/60 ring-1 ring-white/12 hover:bg-white/6 hover:text-white"
                   >
                     Clear all filters
                   </button>
@@ -392,7 +392,7 @@ function FilterChip({
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        "h-8 max-w-44 truncate rounded-full px-3.5 text-[13px] transition-colors active:scale-95",
+        "press h-8 max-w-44 truncate rounded-full px-3.5 text-[13px]",
         active
           ? "bg-white text-black"
           : "bg-white/8 text-white/75 hover:bg-white/12",

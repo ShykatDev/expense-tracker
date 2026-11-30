@@ -31,7 +31,7 @@ export function BudgetAlerts({ alerts }: { alerts: BudgetStanding[] }) {
         <TriangleAlert
           className={cn("size-4 shrink-0", anyOver ? "text-rose-300" : "text-amber-200")}
         />
-        <p className="text-sm font-semibold text-white">
+        <p className="text-sm font-medium text-white">
           {anyOver
             ? `${overCount} ${overCount === 1 ? "budget" : "budgets"} used up`
             : `${alerts.length} ${alerts.length === 1 ? "budget" : "budgets"} nearly used`}

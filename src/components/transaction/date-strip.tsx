@@ -78,7 +78,7 @@ export function DateStrip({
               data-selected={isSelected}
               onClick={() => onChange(day.getTime())}
               className={cn(
-                "flex h-16 w-14 flex-col items-center justify-center gap-0.5 rounded-2xl transition-colors duration-200 active:scale-95",
+                "press flex h-16 w-14 flex-col items-center justify-center gap-0.5 rounded-2xl",
                 isSelected
                   ? "bg-black text-white"
                   : "text-neutral-900 hover:bg-neutral-100",

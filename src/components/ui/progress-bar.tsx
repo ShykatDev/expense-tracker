@@ -5,10 +5,10 @@ import { cn } from "@/lib/utils";
  * brightens toward its tip, so all progress bars read as one design.
  */
 const TONES = {
-  /** The hero blue: the default. */
-  blue: ["#16306d", "#7fa3ec"],
-  /** Pale blue: done or affordable (a funded goal), or income. */
-  pale: ["#16306d", "#dfe8ff"],
+  /** The hero ember: the default. */
+  ember: ["#3a1207", "#e0703f"],
+  /** Pale ember: done or affordable (a funded goal), or income. */
+  pale: ["#3a1207", "#ffe4d6"],
   /** Close to a limit, or overdue. */
   amber: ["#5a3b0c", "#fcd34d"],
   /** Over a limit. */
@@ -28,7 +28,7 @@ export type ProgressTone = keyof typeof TONES;
  */
 export function ProgressBar({
   value,
-  tone = "blue",
+  tone = "ember",
   minVisible = 0,
   className,
 }: {

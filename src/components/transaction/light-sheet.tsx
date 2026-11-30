@@ -71,7 +71,7 @@ export function LightSheet({
             type="button"
             onClick={() => onOpenChange(false)}
             aria-label="Close"
-            className="flex size-9 items-center justify-center rounded-full bg-neutral-100 text-neutral-600 transition-colors hover:bg-neutral-200"
+            className="press press-icon flex size-9 items-center justify-center rounded-full bg-neutral-100 text-neutral-600 hover:bg-neutral-200"
           >
             <X className="size-4" />
           </button>

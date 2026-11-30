@@ -66,7 +66,7 @@ function AccountChips({
               onClick={() => onChange(account.id)}
               aria-pressed={selected}
               className={cn(
-                "flex h-9 items-center gap-1.5 rounded-full px-3.5 text-sm [&:has(img)]:pl-3.5 transition-colors active:scale-95 disabled:opacity-30",
+                "press flex h-9 items-center gap-1.5 rounded-full px-3.5 text-sm [&:has(img)]:pl-3.5 disabled:opacity-30",
                 selected ? "bg-white text-black" : "bg-white/6 text-white/75 hover:bg-white/10",
               )}
             >

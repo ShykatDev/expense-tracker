@@ -96,7 +96,7 @@ function RecurringRuleCard({
         onClick={onEdit}
         aria-label={`Edit ${rule.category}`}
         className={cn(
-          "-m-1 flex items-center gap-3 rounded-2xl p-1 text-left transition-[background-color,opacity] active:bg-white/4",
+          "press [--press-to:0.98] -m-1 flex items-center gap-3 rounded-2xl p-1 text-left active:bg-white/4",
           rule.paused && "opacity-55",
         )}
       >
@@ -119,8 +119,8 @@ function RecurringRuleCard({
         <span className="shrink-0 text-right">
           <span
             className={cn(
-              "block font-display text-lg leading-tight font-semibold tabular-nums",
-              income ? "text-[#dfe8ff]" : "text-white",
+              "block font-display text-lg leading-tight font-medium tabular-nums",
+              income ? "text-[#ffe4d6]" : "text-white",
             )}
           >
             {income ? "+" : ""}
@@ -147,7 +147,7 @@ function RecurringRuleCard({
           {!rule.paused && next && (
             <ProgressBar
               value={progress}
-              tone={overdue ? "amber" : income ? "pale" : "blue"}
+              tone={overdue ? "amber" : income ? "pale" : "ember"}
             />
           )}
         </div>
@@ -219,7 +219,7 @@ function RecurringCategoryGroupCard({
         aria-expanded={open}
         aria-label={`${first.category}, ${rows.length} items. ${open ? "Hide" : "Show"} items`}
         className={cn(
-          "-m-1 flex items-center gap-3 rounded-2xl p-1 text-left transition-[background-color,opacity] active:bg-white/4",
+          "press [--press-to:0.98] -m-1 flex items-center gap-3 rounded-2xl p-1 text-left active:bg-white/4",
           active.length === 0 && "opacity-55",
         )}
       >
@@ -238,8 +238,8 @@ function RecurringCategoryGroupCard({
         <span className="shrink-0 text-right">
           <span
             className={cn(
-              "block font-display text-lg leading-tight font-semibold tabular-nums",
-              income ? "text-[#dfe8ff]" : "text-white",
+              "block font-display text-lg leading-tight font-medium tabular-nums",
+              income ? "text-[#ffe4d6]" : "text-white",
             )}
           >
             {income ? "+" : ""}
@@ -270,7 +270,7 @@ function RecurringCategoryGroupCard({
               : `Next: ${soonest.rule.note || formatCurrency(soonest.rule.amount)} · ${dueSentence(daysLeft, income).toLowerCase()}`}
           </p>
           {soonest ? (
-            <ProgressBar value={progress} tone={overdue ? "amber" : income ? "pale" : "blue"} />
+            <ProgressBar value={progress} tone={overdue ? "amber" : income ? "pale" : "ember"} />
           ) : (
             <div className="h-1.5 rounded-full bg-white/8" aria-hidden="true" />
           )}
@@ -280,7 +280,7 @@ function RecurringCategoryGroupCard({
           onClick={() => setOpen((prev) => !prev)}
           aria-expanded={open}
           aria-label={open ? "Hide items" : `Show ${rows.length} items`}
-          className="flex h-8 shrink-0 items-center gap-1 rounded-full bg-white/6 pr-2.5 pl-3 text-xs text-white/75 tabular-nums transition-colors hover:bg-white/10 active:scale-95"
+          className="press flex h-8 shrink-0 items-center gap-1 rounded-full bg-white/6 pr-2.5 pl-3 text-xs text-white/75 tabular-nums hover:bg-white/10"
         >
           {open ? "Hide" : `${rows.length} items`}
           <ChevronDown
@@ -312,7 +312,7 @@ function RecurringCategoryGroupCard({
                   onClick={() => onEdit(rule)}
                   aria-label={`Edit ${name}`}
                   className={cn(
-                    "-m-1 flex items-center gap-3 rounded-xl p-1 text-left transition-colors active:bg-white/4",
+                    "press [--press-to:0.98] -m-1 flex items-center gap-3 rounded-xl p-1 text-left active:bg-white/4",
                     rule.paused && "opacity-50",
                   )}
                 >
@@ -330,7 +330,7 @@ function RecurringCategoryGroupCard({
                   <span
                     className={cn(
                       "shrink-0 text-sm font-medium tabular-nums",
-                      income ? "text-[#dfe8ff]" : "text-white",
+                      income ? "text-[#ffe4d6]" : "text-white",
                     )}
                   >
                     {income ? "+" : ""}
@@ -345,7 +345,7 @@ function RecurringCategoryGroupCard({
                     ) : (
                       <ProgressBar
                         value={itemProgress}
-                        tone={late ? "amber" : income ? "pale" : "blue"}
+                        tone={late ? "amber" : income ? "pale" : "ember"}
                       />
                     )}
                   </div>
@@ -378,7 +378,7 @@ function RecurringCategoryGroupCard({
 
 /** Resume on a paused rule: the app's blue, so the way back stands out. */
 const RESUME_BUTTON_CLASS =
-  "bg-[#7fa3ec]/20 text-[#c7d8ff] ring-1 ring-[#7fa3ec]/30 hover:bg-[#7fa3ec]/30 hover:text-white";
+  "bg-[#e0703f]/20 text-[#ffd0b8] ring-1 ring-[#e0703f]/30 hover:bg-[#e0703f]/30 hover:text-white";
 
 /** "Every 1st", "Every Mon", "Yearly · Nov 5": the schedule in a few words. */
 function shortSchedule(rule: RecurringRule) {
@@ -568,9 +568,13 @@ export function RecurringView() {
                 </Card>
               ) : (
                 <div className="flex flex-col gap-8">
-                  {groups.map((group) =>
+                  {groups.map((group, groupIndex) =>
                     group.rows.length === 0 ? null : (
-                      <div key={group.type} className="flex flex-col gap-3">
+                      <div
+                        key={group.type}
+                        className="rise flex flex-col gap-3"
+                        style={{ "--i": groupIndex } as React.CSSProperties}
+                      >
                         <div className="flex items-baseline justify-between px-1">
                           <h3 className="text-xs font-medium text-white/55">{group.title}</h3>
                           <span className="text-xs tabular-nums text-white/45">

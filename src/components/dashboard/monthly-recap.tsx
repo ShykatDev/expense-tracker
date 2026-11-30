@@ -50,15 +50,15 @@ export function MonthlyRecap({ transactions }: { transactions: Transaction[] }) 
       className="relative flex flex-col gap-4 overflow-hidden rounded-3xl p-5 ring-1 ring-white/10"
       style={{
         background:
-          "radial-gradient(90% 70% at 100% 0%, rgba(75,122,214,0.22) 0%, rgba(75,122,214,0) 70%), linear-gradient(180deg, rgba(10,31,82,0.55) 0%, rgba(255,255,255,0.04) 100%)",
+          "radial-gradient(90% 70% at 100% 0%, rgba(217,83,26,0.22) 0%, rgba(217,83,26,0) 70%), linear-gradient(180deg, rgba(58,18,7,0.55) 0%, rgba(255,255,255,0.04) 100%)",
       }}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs text-[#b9d0ff]/70">{recap.monthLabel} recap</p>
+          <p className="text-xs text-[#ffc2a3]/70">{recap.monthLabel} recap</p>
           <p
             className={cn(
-              "mt-1 font-display text-[1.6rem] leading-none font-semibold tracking-tight tabular-nums",
+              "mt-1 text-[1.6rem] leading-none font-light tracking-[-0.03em] tabular-nums",
               deficit ? "text-rose-200" : "text-white",
             )}
           >
@@ -114,7 +114,7 @@ export function MonthlyRecap({ transactions }: { transactions: Transaction[] }) 
                 <ProgressBar
                   value={row.share}
                   minVisible={0.03}
-                  tone={index === 0 ? "blue" : "muted"}
+                  tone={index === 0 ? "ember" : "muted"}
                 />
               </li>
             ))}
@@ -142,7 +142,7 @@ export function MonthlyRecap({ transactions }: { transactions: Transaction[] }) 
           <p className="text-[11px] text-white/50">Goals completed</p>
           <p className="mt-1 flex items-center gap-1.5 text-sm font-medium tabular-nums text-white">
             {recap.goalsCompleted.length > 0 && (
-              <PartyPopper className="size-3.5 text-[#b9d0ff]" />
+              <PartyPopper className="size-3.5 text-[#ffc2a3]" />
             )}
             {recap.goalsCompleted.length}
           </p>

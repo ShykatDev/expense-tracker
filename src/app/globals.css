@@ -21,10 +21,13 @@
   --font-sans:
     -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-inter), var(--font-bengali),
     system-ui, sans-serif;
-  /* SF Pro Rounded for big numbers, as in Apple's Wallet and Fitness. */
+  /*
+   * Numbers use the same face as the text (SF Pro on Apple devices), kept
+   * light, so they sit with the thin headline figures (.hero-figure).
+   */
   --font-display:
-    ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, var(--font-inter),
-    var(--font-bengali), system-ui, sans-serif;
+    -apple-system, BlinkMacSystemFont, "SF Pro Display", var(--font-inter), var(--font-bengali),
+    system-ui, sans-serif;
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -63,6 +66,16 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+
+  /*
+   * Motion. One vocabulary for the whole app (see "Motion system" at the
+   * end of this file): `ease-smooth` for things arriving and moving,
+   * `ease-sheet` for iOS-style panels, `ease-spring` for a soft settle.
+   */
+  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-spring: cubic-bezier(0.34, 1.36, 0.64, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
 }
 
 :root {
@@ -126,7 +139,7 @@
   --chart-5: oklch(0.269 0 0);
   --sidebar: oklch(0.205 0 0);
   --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary: oklch(0.62 0.19 40);
   --sidebar-primary-foreground: oklch(0.985 0 0);
   --sidebar-accent: oklch(0.269 0 0);
   --sidebar-accent-foreground: oklch(0.985 0 0);
@@ -187,17 +200,17 @@
   }
 
   /*
-   * The hero's navy-to-blue gradient, reused as the accent for highlighted
+   * The hero's rust-to-ember gradient, reused as the accent for highlighted
    * bars and progress fills so the sheet picks up the hero's colour.
    * Vertical for chart bars (bright at the top, navy at the base) and
    * horizontal for progress bars (navy at the start, brightening to the end).
    */
   .accent-gradient {
-    background-image: linear-gradient(180deg, #4b7ad6 0%, #2a55b0 45%, #12306f 100%);
+    background-image: linear-gradient(180deg, #f07a3a 0%, #c9481a 45%, #6e1f08 100%);
   }
 
   .accent-gradient-x {
-    background-image: linear-gradient(90deg, #12306f 0%, #2a55b0 55%, #4b7ad6 100%);
+    background-image: linear-gradient(90deg, #6e1f08 0%, #c9481a 55%, #f07a3a 100%);
   }
 
   .glass-glow::before {
@@ -312,7 +325,8 @@ html.app-loading .reveal-target {
 .reveal-nav {
   transition:
     opacity 600ms ease-out 300ms,
-    transform 800ms cubic-bezier(0.22, 1, 0.36, 1) 300ms;
+    transform 800ms cubic-bezier(0.22, 1, 0.36, 1) 300ms,
+    scale var(--dur-slow) var(--ease-smooth);
 }
 
 html.app-loading .reveal-nav {
@@ -335,14 +349,13 @@ html.app-loading .reveal-nav {
 
 
 /*
- * Dashboard sheet: as it rises (--sheet-p → 1), the hero's body fades,
- * blurs and settles back, while its gradient and header row stay in place
+ * Dashboard sheet: as it rises (--sheet-p → 1), the hero's body fades
+ * and settles back (no blur: it holds the frosted month card), while its gradient and header row stay in place
  * above the open sheet.
  */
 .sheet-hero [data-hero-content] {
   transform-origin: top center;
   opacity: calc(1 - var(--sheet-p) * 1.4);
-  filter: blur(calc(var(--sheet-p) * 10px));
   transform: scale(calc(1 - var(--sheet-p) * 0.06));
 }
 
@@ -521,5 +534,302 @@ html.app-loading .reveal-nav {
 
   .claim-bounce {
     animation: none;
+  }
+}
+
+/*
+ * ─── Motion system ─────────────────────────────────────────────────────
+ *
+ * Everything here animates only transform, scale, translate and opacity,
+ * which the compositor runs off the main thread; nothing animates layout,
+ * blur or backdrop-filter, which stutter on iPhone.
+ *
+ *   fast  120ms  colour and state changes
+ *   base  260ms  small things moving
+ *   slow  460ms  panels arriving
+ */
+:root {
+  --dur-fast: 120ms;
+  --dur-base: 260ms;
+  --dur-slow: 460ms;
+}
+
+/*
+ * Press feedback for anything tappable: it sinks quickly under the finger
+ * and springs back on release. `press-icon` sinks further, for small round
+ * buttons where 4% would be invisible. Colour changes keep their own,
+ * calmer timing.
+ */
+@utility press {
+  --press-to: 0.96;
+  --press-dur: 420ms;
+  --press-ease: var(--ease-spring);
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    color var(--dur-base) var(--ease-smooth),
+    background-color var(--dur-base) var(--ease-smooth),
+    border-color var(--dur-base) var(--ease-smooth),
+    box-shadow var(--dur-base) var(--ease-smooth),
+    opacity var(--dur-base) var(--ease-smooth),
+    scale var(--press-dur) var(--press-ease);
+
+  &:active:not(:disabled, [aria-disabled="true"]) {
+    scale: var(--press-to);
+    --press-dur: 90ms;
+    --press-ease: var(--ease-smooth);
+  }
+}
+
+@utility press-icon {
+  --press-to: 0.88;
+}
+
+/* Content arriving: a short rise and fade, staggered by --i (0, 1, 2…). */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+}
+
+@utility rise {
+  animation: rise-in var(--dur-slow) var(--ease-smooth) backwards;
+  animation-delay: calc(min(var(--i, 0), 8) * 35ms);
+}
+
+/*
+ * Dialogs grow out of the button that opened them (transform-origin is set
+ * from the tap; see lib/tap-origin.ts) and shrink back into it on close.
+ * Their contents follow a beat behind, one after another.
+ */
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 28px, 0) scale(0.86);
+  }
+}
+
+@keyframes sheet-out {
+  to {
+    opacity: 0;
+    transform: translate3d(0, 20px, 0) scale(0.9);
+  }
+}
+
+[data-slot="dialog-content"][data-open] {
+  animation: sheet-in var(--dur-slow) var(--ease-smooth) backwards;
+}
+
+[data-slot="dialog-content"][data-closed] {
+  animation: sheet-out 220ms var(--ease-exit) forwards;
+}
+
+[data-slot="dialog-content"][data-open] > :not([data-slot="dialog-close"]) {
+  animation: rise-in var(--dur-slow) var(--ease-smooth) backwards;
+  animation-delay: 70ms;
+}
+[data-slot="dialog-content"][data-open] > :nth-child(2) { animation-delay: 105ms; }
+[data-slot="dialog-content"][data-open] > :nth-child(3) { animation-delay: 140ms; }
+[data-slot="dialog-content"][data-open] > :nth-child(4) { animation-delay: 175ms; }
+[data-slot="dialog-content"][data-open] > :nth-child(n + 5) { animation-delay: 210ms; }
+
+[data-slot="dialog-overlay"][data-open] {
+  animation: motion-fade-in var(--dur-slow) var(--ease-smooth) backwards;
+}
+
+[data-slot="dialog-overlay"][data-closed] {
+  animation: motion-fade-out 220ms var(--ease-exit) forwards;
+}
+
+@keyframes motion-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes motion-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/*
+ * While a dialog is open the page behind it recedes: it settles back and
+ * rounds its corners, like a card being stacked under another. Only
+ * `scale` changes, so it stays on the compositor. Nothing inside the
+ * scroller may be position: fixed (scaling would re-anchor it); overlays
+ * portal to <body> instead.
+ */
+.app-scroller {
+  transition: scale var(--dur-slow) var(--ease-smooth);
+}
+
+html:has([data-slot="dialog-content"][data-open]) .app-scroller {
+  scale: 0.94;
+  border-radius: 2rem;
+}
+
+html:has([data-slot="dialog-content"][data-open]) .reveal-nav {
+  scale: 0.94;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise,
+  [data-slot="dialog-content"][data-open],
+  [data-slot="dialog-content"][data-open] > *,
+  [data-slot="dialog-content"][data-closed] {
+    animation-name: motion-fade-in;
+    animation-delay: 0ms;
+  }
+
+  [data-slot="dialog-content"][data-closed] {
+    animation-name: motion-fade-out;
+  }
+
+  html:has([data-slot="dialog-content"][data-open]) .app-scroller,
+  html:has([data-slot="dialog-content"][data-open]) .reveal-nav {
+    scale: none;
+  }
+}
+
+/*
+ * ─── Deep ember surfaces ──────────────────────────────────────────────
+ * The hero card, glass cards and the light that circles the month card.
+ * See components/layout/hero-backdrop.tsx for the moving silk itself.
+ */
+
+/* The hero's ground under the shader, and the whole look without WebGL. */
+.hero-ground {
+  background:
+    radial-gradient(85% 60% at 88% 10%, rgba(234, 88, 12, 0.22) 0%, rgba(234, 88, 12, 0) 70%),
+    linear-gradient(180deg, #2a0d06 0%, #1a0804 45%, #0a0302 100%);
+}
+
+/* Faint film grain over the shader: a still, crisp layer, plain alpha. */
+.film-grain {
+  opacity: 0.09;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+}
+
+/*
+ * Headline figures: thin and large, fading from white to soft peach. The
+ * currency sign is quieter so the eye lands on the amount.
+ */
+.hero-figure {
+  font-family: var(--font-sans);
+  font-weight: 300;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+.hero-figure > span:not(.hero-figure-badge) {
+  background: linear-gradient(180deg, #ffffff 15%, #ffdcc8 62%, #fbb088 108%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.hero-figure-negative > span:not(.hero-figure-badge) {
+  background-image: linear-gradient(180deg, #ffffff 10%, #ffd3e0 60%, #f58cb4 110%);
+}
+.hero-figure .hero-figure-sign {
+  opacity: 0.55;
+  font-weight: 400;
+  font-size: 0.6em;
+  margin-right: 0.06em;
+}
+
+/*
+ * Glass card: a tint lit from the top left, a faint ember warmth at the
+ * bottom right, and a hairline edge (::before) that catches the light.
+ */
+.glass-card {
+  position: relative;
+  isolation: isolate;
+  border-radius: 1.5rem;
+  background:
+    radial-gradient(80% 90% at 100% 100%, rgba(217, 83, 26, 0.14), transparent 70%),
+    linear-gradient(155deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.025) 38%, rgba(255, 255, 255, 0.015) 100%),
+    #110c0a;
+  box-shadow: inset 0 1px 0 rgba(255, 235, 220, 0.1), 0 18px 34px -22px rgba(0, 0, 0, 0.9);
+}
+.glass-card::before,
+.glass-edge::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: linear-gradient(150deg, rgba(255, 230, 212, 0.3), rgba(255, 255, 255, 0.05) 35%, rgba(255, 255, 255, 0.03) 70%, rgba(240, 130, 80, 0.22));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+
+/*
+ * A light travelling around a card's edge. The ring is a static mask; only
+ * the conic light inside it rotates, which stays on the compositor.
+ */
+.edge-light {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  padding: 1.5px;
+  pointer-events: none;
+  overflow: hidden;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+.edge-light::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 160%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: conic-gradient(from 0deg, transparent 0deg 250deg, rgba(255, 180, 130, 0.15) 280deg, rgba(255, 214, 186, 0.95) 325deg, rgba(255, 140, 80, 0.7) 345deg, transparent 360deg);
+  animation: edge-light-spin 8s linear infinite;
+}
+@keyframes edge-light-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .edge-light::after {
+    animation: none;
+  }
+}
+
+/*
+ * Today's dot on the days-left card: a soft ring that ripples outward and
+ * fades, every 2.4s. Scale and opacity only, so it stays on the compositor.
+ */
+.day-pulse::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  box-shadow: 0 0 0 1.5px rgba(255, 210, 185, 0.85);
+  animation: day-pulse 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+@keyframes day-pulse {
+  0% {
+    scale: 1;
+    opacity: 0.9;
+  }
+  100% {
+    scale: 2.4;
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .day-pulse::after {
+    animation: none;
+    opacity: 0;
   }
 }

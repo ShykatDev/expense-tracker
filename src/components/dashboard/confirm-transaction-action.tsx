@@ -96,7 +96,7 @@ export function ConfirmTransactionActionDialog({
               {transaction?.note && ` · ${transaction.note}`}
             </p>
           </div>
-          <span className="shrink-0 text-sm font-semibold tabular-nums text-foreground">
+          <span className="shrink-0 text-sm font-medium tabular-nums text-foreground">
             {transaction?.type === "income" && "+"}
             {formatCurrency(amount)}
           </span>

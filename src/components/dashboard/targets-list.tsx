@@ -1,16 +1,11 @@
 "use client";
 
-import { Check, Target, TriangleAlert } from "lucide-react";
+import { Target } from "lucide-react";
 import { useRouter } from "next/navigation";
 import * as React from "react";
 
-import { SheetButton, SheetSection } from "@/components/layout/app-shell";
-import {
-  getTargetState,
-  TargetMeter,
-  targetCardClass,
-  targetIconClass,
-} from "@/components/targets/target-meter";
+import { SheetButton, SheetLink, SheetSection } from "@/components/layout/app-shell";
+import { getTargetState } from "@/components/targets/target-meter";
 import { findCategoryByKey } from "@/lib/categories";
 import { getCategoryIconByKey } from "@/lib/category-icons";
 import {
@@ -19,13 +14,12 @@ import {
   resolveTargetAmount,
   type CategoryTarget,
 } from "@/lib/targets";
-import { formatCurrency, type CustomCategory } from "@/lib/transactions";
+import { formatCompactNumber, formatCurrency, type CustomCategory } from "@/lib/transactions";
 import { cn } from "@/lib/utils";
 
 /**
- * The monthly budget targets, shown as a flat list rather than a card so the
- * analytics section above and the targets below read as one continuous dark
- * surface.
+ * The monthly budget targets on one glass card, in the same thin-bar style
+ * as the rest of Home.
  */
 export function TargetsList({
   monthKey,
@@ -42,9 +36,9 @@ export function TargetsList({
 
   if (targets.length === 0) {
     return (
-      <section className="flex flex-col items-center justify-center gap-2 rounded-3xl bg-white/6 px-6 py-10 text-center">
+      <section className="glass-card flex flex-col items-center justify-center gap-2 px-6 py-10 text-center">
         <Target className="size-5 text-muted-foreground" />
-        <p className="text-sm font-medium text-foreground">
+        <p className="text-sm text-foreground">
           No monthly targets yet
         </p>
         <p className="max-w-xs text-xs text-muted-foreground">
@@ -83,76 +77,72 @@ export function TargetsList({
 
   return (
     <SheetSection
-      title="Budget targets"
-      subtitle="Monthly caps for the categories you chose to limit"
+      title="Budgets"
+      subtitle="Monthly limits you’ve set"
       action={
-        <SheetButton onClick={() => router.push("/categories")}>Manage</SheetButton>
+        <SheetLink onClick={() => router.push("/categories")}>Manage</SheetLink>
       }
     >
-      <div className="flex flex-col gap-2">
+      {/* Thin bars in two colours: white while on track, ember once a
+          budget needs attention (close to its cap, or over). The line under
+          each amount says which. */}
+      <div className="glass-card flex flex-col gap-3.5 p-4">
         {rows.map((row) => {
           const Icon = row.icon ?? getCategoryIconByKey(null);
           const remaining = row.cap - row.spent;
-          const state = getTargetState(row.spent, row.cap);
-          const { isOver, isReached, isNear } = state;
+          const { percent, isOver, isReached, isNear } = getTargetState(row.spent, row.cap);
+          const attention = isOver || isNear;
 
           return (
             <div
               key={row.key}
-              className={cn(
-                "flex flex-col gap-3 rounded-3xl p-4 ring-1 transition-colors duration-500",
-                targetCardClass(state),
-              )}
+              className="grid grid-cols-[2rem_1fr_auto] items-center gap-x-3 gap-y-2"
             >
-              <div className="flex items-center gap-3">
-                <span
-                  className={cn(
-                    "flex size-10 shrink-0 items-center justify-center rounded-full",
-                    targetIconClass(state),
-                  )}
-                >
-                  <Icon className="size-4" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className={cn("truncate text-sm", isOver ? "text-rose-50" : "text-white/85")}>
-                    {row.label}
-                  </p>
-                  <p className={cn("text-xs tabular-nums", isOver ? "text-rose-200/60" : "text-white/50")}>
-                    {formatCurrency(row.spent)} of {formatCurrency(row.cap)}
-                  </p>
-                </div>
-
-                {isReached ? (
-                  <span className="flex shrink-0 items-center gap-1 rounded-full bg-emerald-400/12 px-2.5 py-1 text-xs font-medium text-emerald-300">
-                    <Check className="size-3.5" />
-                    Reached
-                  </span>
-                ) : isOver ? (
-                  <span className="shrink-0 text-right">
-                    <span className="flex items-center justify-end gap-1 text-sm font-semibold tabular-nums text-rose-300">
-                      <TriangleAlert className="size-3.5" />
-                      {formatCurrency(Math.abs(remaining))}
-                    </span>
-                    <span className="block text-[11px] text-rose-200/60">over budget</span>
-                  </span>
-                ) : (
-                  <span className="shrink-0 text-right">
-                    <span
-                      className={cn(
-                        "block text-sm font-medium tabular-nums",
-                        isNear ? "text-amber-200" : "text-white",
-                      )}
-                    >
-                      {formatCurrency(remaining)}
-                    </span>
-                    <span className={cn("block text-[11px]", isNear ? "text-amber-200/60" : "text-white/50")}>
-                      {isNear ? "almost there" : "left"}
-                    </span>
-                  </span>
+              <span
+                className={cn(
+                  "row-span-2 flex size-8 items-center justify-center rounded-[0.65rem]",
+                  attention ? "bg-[#d9531a]/14 text-[#f5a37a]" : "bg-white/6 text-white/75",
                 )}
-              </div>
-
-              <TargetMeter state={state} />
+              >
+                <Icon className="size-[0.95rem]" />
+              </span>
+              <p className="min-w-0 truncate text-[13px] text-white">
+                {row.label}
+                <span className="ml-1.5 text-[11.5px] text-white/40">
+                  of ৳{formatCompactNumber(row.cap)}
+                </span>
+              </p>
+              <p className="text-right text-[13px] font-medium tabular-nums text-white">
+                {formatCurrency(row.spent)}
+              </p>
+              <span
+                className="h-1 overflow-hidden rounded-full bg-white/6"
+                role="meter"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.min(percent, 100)}
+                aria-label={`${row.label}: ${percent}% of budget`}
+              >
+                <i
+                  className={cn(
+                    "block h-full rounded-full",
+                    attention ? "accent-gradient-x" : "bg-white/60",
+                  )}
+                  style={{ width: `${Math.max(3, Math.min(percent, 100))}%` }}
+                />
+              </span>
+              <span
+                className={cn(
+                  "justify-self-end text-[11px] whitespace-nowrap tabular-nums",
+                  isOver ? "text-[#f58cb4]" : isNear ? "text-[#f5a37a]" : "text-white/45",
+                )}
+              >
+                {isReached
+                  ? "Reached"
+                  : isOver
+                    ? `${formatCurrency(Math.abs(remaining))} over`
+                    : `${formatCurrency(remaining)} left`}
+              </span>
             </div>
           );
         })}

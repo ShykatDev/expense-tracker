@@ -113,7 +113,7 @@ const ANDROID_STEPS: GuideStep[] = [
 ];
 
 function Strong({ children }: { children: React.ReactNode }) {
-  return <span className="font-semibold text-white">{children}</span>;
+  return <span className="font-medium text-white">{children}</span>;
 }
 
 /**
@@ -174,8 +174,8 @@ export function InstallGuideDialog({
 
           {/* Chrome can install directly — no steps needed. */}
           {platform === "android" && canPrompt && !installed && (
-            <div className="flex flex-col items-center gap-2 rounded-3xl bg-[#a9c4ff]/10 px-4 py-4 text-center ring-1 ring-[#a9c4ff]/20">
-              <MonitorSmartphone className="size-5 text-[#c7d8ff]" />
+            <div className="flex flex-col items-center gap-2 rounded-3xl bg-[#f9b48c]/10 px-4 py-4 text-center ring-1 ring-[#f9b48c]/20">
+              <MonitorSmartphone className="size-5 text-[#ffd0b8]" />
               <p className="text-sm text-white/85">Your browser can install it in one tap.</p>
               <Button size="lg" className="mt-1 w-full" onClick={handleInstall}>
                 <Download className="size-4" />
@@ -190,7 +190,7 @@ export function InstallGuideDialog({
               <li key={index} className="flex items-start gap-3 rounded-2xl px-2 py-2.5">
                 <span className="relative flex size-10 shrink-0 items-center justify-center rounded-full bg-white/8 text-white/85">
                   <step.icon className="size-[18px]" />
-                  <span className="absolute -top-1 -left-1 flex size-5 items-center justify-center rounded-full bg-white text-[11px] font-semibold text-black tabular-nums ring-2 ring-[#141518]">
+                  <span className="absolute -top-1 -left-1 flex size-5 items-center justify-center rounded-full bg-white text-[11px] font-medium text-black tabular-nums ring-2 ring-[#141518]">
                     {index + 1}
                   </span>
                 </span>

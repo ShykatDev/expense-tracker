@@ -59,7 +59,7 @@ export function SplashScreen() {
       style={{
         transitionDuration: `${FADE_MS}ms`,
         background:
-          "radial-gradient(70% 45% at 50% 38%, rgba(59,130,246,0.22) 0%, rgba(59,130,246,0) 70%), linear-gradient(180deg, #0a1f52 0%, #06122f 50%, #020409 100%)",
+          "radial-gradient(70% 45% at 50% 38%, rgba(232,96,42,0.22) 0%, rgba(232,96,42,0) 70%), linear-gradient(180deg, #3a1207 0%, #140602 50%, #080302 100%)",
       }}
     >
       <div
@@ -71,9 +71,9 @@ export function SplashScreen() {
       >
         <AppLogo
           animated
-          className="size-24 rounded-[1.6rem] shadow-[0_20px_60px_-15px_rgba(59,130,246,0.55)] animate-in fade-in zoom-in-90 duration-700"
+          className="size-24 rounded-[1.6rem] shadow-[0_20px_60px_-15px_rgba(232,96,42,0.55)] animate-in fade-in zoom-in-90 duration-700"
         />
-        <p className="mt-6 font-display text-3xl font-bold tracking-tight text-white animate-in fade-in slide-in-from-bottom-2 duration-700 fill-mode-both [animation-delay:150ms]">
+        <p className="mt-6 text-3xl font-light tracking-[-0.03em] text-white animate-in fade-in slide-in-from-bottom-2 duration-700 fill-mode-both [animation-delay:150ms]">
           Pulse
         </p>
         <p className="mt-1.5 text-sm text-white/55 animate-in fade-in slide-in-from-bottom-2 duration-700 fill-mode-both [animation-delay:300ms]">

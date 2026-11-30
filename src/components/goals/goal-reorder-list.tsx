@@ -130,7 +130,7 @@ export function GoalReorderList({
             className={cn(
               "relative flex h-16 items-center gap-3 rounded-2xl bg-white/6 pr-1.5 pl-3",
               dragging
-                ? "z-10 bg-[#1d2333] shadow-lg ring-1 ring-white/15"
+                ? "z-10 bg-[#2a1d18] shadow-lg ring-1 ring-white/15"
                 : "transition-transform duration-150 ease-out",
             )}
             style={{ transform: `translateY(${dragging ? drag.dy : offset}px)` }}
@@ -140,7 +140,7 @@ export function GoalReorderList({
             </span>
             <span
               className={cn(
-                "flex size-10 shrink-0 items-center justify-center overflow-hidden text-[#b9d0ff]",
+                "flex size-10 shrink-0 items-center justify-center overflow-hidden text-[#ffc2a3]",
                 goal.imageId && "rounded-xl bg-white/8",
               )}
             >

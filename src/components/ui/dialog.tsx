@@ -5,6 +5,7 @@ import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
+import { originFromTap } from "@/lib/tap-origin"
 import { XIcon } from "lucide-react"
 
 function Dialog({ ...props }: DialogPrimitive.Root.Props) {
@@ -24,9 +25,12 @@ function DialogClose({ ...props }: DialogPrimitive.Close.Props) {
 }
 
 /*
- * Exit animations hold their final frame (`fill-mode-forwards`); without it
- * the backdrop and popup flash back to full opacity for a frame before they
- * unmount. The backdrop has no blur, which would pop off as it fades on iOS.
+ * The backdrop and popup animations live in globals.css ("Motion system"):
+ * the popup grows out of whatever was tapped, its contents follow in a
+ * short stagger, and the page behind recedes. Exit animations hold their
+ * final frame; without that the backdrop and popup flash back to full
+ * opacity for a frame before they unmount. The backdrop has no blur, which
+ * would pop off as it fades on iOS.
  */
 function DialogOverlay({
   className,
@@ -36,7 +40,7 @@ function DialogOverlay({
     <DialogPrimitive.Backdrop
       data-slot="dialog-overlay"
       className={cn(
-        "fixed inset-0 isolate z-50 bg-black/65 duration-200 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards",
+        "fixed inset-0 isolate z-50 bg-[#080302]/70",
         className
       )}
       {...props}
@@ -48,17 +52,33 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
+  ref,
   ...props
 }: DialogPrimitive.Popup.Props & {
   showCloseButton?: boolean
 }) {
+  // Grow from the tap that opened the dialog: a bottom sheet on phones,
+  // centred from `sm` up (matching the classes below).
+  const popupRef = React.useCallback(
+    (node: HTMLDivElement | null) => {
+      if (node) {
+        const centred = window.matchMedia("(min-width: 640px)").matches
+        originFromTap(node, centred ? "center" : "bottom")
+      }
+      if (typeof ref === "function") ref(node)
+      else if (ref) ref.current = node
+    },
+    [ref]
+  )
+
   return (
     <DialogPortal>
       <DialogOverlay />
       <DialogPrimitive.Popup
+        ref={popupRef}
         data-slot="dialog-content"
         className={cn(
-          "fixed inset-x-0 bottom-0 z-50 grid max-h-[90dvh] w-full gap-5 overflow-y-auto rounded-t-[2rem] bg-[linear-gradient(180deg,#16171a_0%,#0a0a0b_100%)] px-6 pt-8 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-sm text-white shadow-[0_-1px_0_0_rgba(255,255,255,0.08),0_-20px_60px_-20px_rgba(0,0,0,0.8)] duration-300 outline-none before:absolute before:top-3 before:left-1/2 before:h-1 before:w-10 before:-translate-x-1/2 before:rounded-full before:bg-white/20 data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom-10 data-closed:animate-out data-closed:fill-mode-forwards data-closed:fade-out-0 data-closed:slide-out-to-bottom-10 sm:inset-x-auto sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[2rem] sm:pt-7 sm:pb-6 sm:ring-1 sm:ring-white/10 sm:before:hidden sm:data-open:slide-in-from-bottom-0 sm:data-open:zoom-in-95 sm:data-closed:slide-out-to-bottom-0 sm:data-closed:zoom-out-95",
+          "fixed inset-x-0 bottom-0 z-50 grid max-h-[90dvh] w-full gap-5 overflow-y-auto rounded-t-[2rem] bg-[radial-gradient(90%_55%_at_100%_0%,rgba(217,83,26,0.20),transparent_70%),linear-gradient(180deg,#1a110d_0%,#0e0907_55%,#090605_100%)] px-6 pt-8 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-sm text-white shadow-[inset_0_1px_0_0_rgba(255,200,170,0.16),0_-20px_60px_-20px_rgba(0,0,0,0.85)] outline-none before:absolute before:top-3 before:left-1/2 before:h-1 before:w-10 before:-translate-x-1/2 before:rounded-full before:bg-white/20 sm:inset-x-auto sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[2rem] sm:pt-7 sm:pb-6 sm:ring-1 sm:ring-[#ffc8aa]/12 sm:before:hidden",
           className
         )}
         {...props}
@@ -70,12 +90,11 @@ function DialogContent({
             render={
               <button
                 type="button"
-                className="absolute top-5 right-5 flex size-9 items-center justify-center rounded-full bg-white/8 text-white/60 transition-colors hover:bg-white/15 hover:text-white [&_svg]:size-4"
+                className="press press-icon absolute top-5 right-5 flex size-9 items-center justify-center rounded-full bg-white/8 text-white/65 ring-1 ring-[#ffc8aa]/12 hover:bg-white/14 hover:text-white [&_svg]:size-4"
               />
             }
           >
-            <XIcon
-            />
+            <XIcon />
             <span className="sr-only">Close</span>
           </DialogPrimitive.Close>
         )}
@@ -126,7 +145,7 @@ function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
     <DialogPrimitive.Title
       data-slot="dialog-title"
       className={cn(
-        "font-heading text-lg leading-tight font-semibold text-white",
+        "font-heading text-xl leading-tight font-normal tracking-[-0.01em] text-white",
         className
       )}
       {...props}

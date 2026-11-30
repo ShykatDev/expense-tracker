@@ -49,7 +49,7 @@ export function DateFilters({
                 setOpen(false);
               }}
               className={cn(
-                "flex h-9 items-center justify-between rounded-2xl px-3 text-left text-xs font-medium transition-colors",
+                "press flex h-9 items-center justify-between rounded-2xl px-3 text-left text-xs font-medium",
                 value === option.value
                   ? "bg-white/15 text-foreground"
                   : "text-muted-foreground hover:bg-white/5 hover:text-foreground",

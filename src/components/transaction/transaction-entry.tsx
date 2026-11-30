@@ -38,7 +38,7 @@ const QUICK_PICK_COUNT = 4;
 
 /** The small secondary chips under the category (account, note, quick picks). */
 const SMALL_CHIP_CLASS =
-  "flex h-8 max-w-full min-w-0 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] transition-colors active:scale-95";
+  "press flex h-8 max-w-full min-w-0 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px]";
 
 /** Shown for a custom category name that has no icon of its own. */
 const FallbackIcon = getCategoryIconByKey(null);
@@ -282,7 +282,7 @@ export function TransactionEntry() {
           type="button"
           aria-label="Close"
           onClick={() => router.push("/")}
-          className="absolute left-4 flex size-10 items-center justify-center rounded-full text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-900"
+          className="press press-icon absolute left-4 flex size-10 items-center justify-center rounded-full text-neutral-400 hover:bg-neutral-100 hover:text-neutral-900"
         >
           <X className="size-5" strokeWidth={1.75} />
         </button>
@@ -326,7 +326,7 @@ export function TransactionEntry() {
         <button
           type="button"
           onClick={() => setSheetOpen(true)}
-          className="flex items-center gap-1.5 transition-transform active:scale-95"
+          className="press flex items-center gap-1.5"
           aria-label={
             categoryLabel ? `Category: ${categoryLabel}. Change` : "Choose a category"
           }
@@ -378,7 +378,7 @@ export function TransactionEntry() {
               aria-label="Done"
               // Keep focus so the tap lands before the blur closes the field.
               onMouseDown={(event) => event.preventDefault()}
-              className="flex size-9 shrink-0 items-center justify-center rounded-full bg-black text-white"
+              className="press press-icon flex size-9 shrink-0 items-center justify-center rounded-full bg-black text-white"
             >
               <Check className="size-4" />
             </button>
@@ -460,7 +460,7 @@ export function TransactionEntry() {
           type="button"
           onClick={handleConfirm}
           className={cn(
-            "flex h-14 w-full items-center justify-center gap-2 rounded-full text-[15px] font-medium transition-[transform,background-color,opacity] active:scale-[0.98]",
+            "press [--press-to:0.98] flex h-14 w-full items-center justify-center gap-2 rounded-full text-[15px] font-medium",
             amountValid ? "bg-black text-white" : "bg-neutral-200 text-neutral-500",
           )}
         >

@@ -4,7 +4,7 @@ import { Switch as SwitchPrimitive } from "@base-ui/react/switch"
 import { cn } from "cn"
 
 /**
- * The app's toggle: a soft dark track that fills with the hero's blue when
+ * The app's toggle: a soft dark track that fills with the hero's ember when
  * on, and a white knob that slides across with a small springy overshoot
  * (the same feel as the bottom navigation). The invisible `after:` area
  * widens the touch target beyond the drawn track.
@@ -25,8 +25,8 @@ function Switch({
         "after:absolute after:-inset-x-2 after:-inset-y-2",
         "data-[size=default]:h-7 data-[size=default]:w-12 data-[size=sm]:h-5 data-[size=sm]:w-9",
         "bg-white/10 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)]",
-        "data-checked:bg-linear-to-r data-checked:from-[#2a55b0] data-checked:to-[#5b86e0] data-checked:shadow-[inset_0_1px_0_0_rgba(214,228,255,0.25)]",
-        "focus-visible:ring-2 focus-visible:ring-[#a9c4ff]/50 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b0c0e]",
+        "data-checked:bg-linear-to-r data-checked:from-[#c9481a] data-checked:to-[#e8733c] data-checked:shadow-[inset_0_1px_0_0_rgba(255,226,209,0.25)]",
+        "focus-visible:ring-2 focus-visible:ring-[#f9b48c]/50 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b0c0e]",
         "data-disabled:cursor-not-allowed data-disabled:opacity-50",
         className
       )}

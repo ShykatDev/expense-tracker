@@ -29,6 +29,21 @@ import { cn } from "@/lib/utils";
  * Older entries were saved at midnight with no real time, so a 12:00 AM
  * timestamp is treated as "no time" rather than shown.
  */
+/** "Today", "Yesterday", or a short date: "20 Nov" (with the year if not this year). */
+function shortDay(createdAt: number) {
+  const date = new Date(createdAt);
+  const today = new Date();
+  const yesterday = new Date(today);
+  yesterday.setDate(today.getDate() - 1);
+  if (date.toDateString() === today.toDateString()) return "Today";
+  if (date.toDateString() === yesterday.toDateString()) return "Yesterday";
+  return date.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    ...(date.getFullYear() !== today.getFullYear() && { year: "numeric" }),
+  });
+}
+
 function formatTime(createdAt: number) {
   const date = new Date(createdAt);
   if (date.getHours() === 0 && date.getMinutes() === 0) return null;
@@ -87,8 +102,13 @@ export function TransactionHistory({
     );
   }
 
+  // Running row index across day groups, for the entrance cascade.
+  let rowIndex = 0;
+
   return (
-    <div className="flex flex-col gap-5">
+    // Without day headers the groups read as one list, so they sit as
+    // close together as the cards inside them.
+    <div className={cn("flex flex-col", showDayHeaders ? "gap-5" : "gap-2")}>
       {groups.map((group) => {
         const net = group.items.reduce(
           (sum, t) => sum + (t.type === "income" ? t.amount : -t.amount),
@@ -106,7 +126,7 @@ export function TransactionHistory({
               </span>
             </div>
             )}
-            <Card className="gap-0 py-1.5">
+            <div className="flex flex-col gap-2">
               {group.items.map((transaction) => (
                 <TransactionRow
                   key={transaction.id}
@@ -115,9 +135,11 @@ export function TransactionHistory({
                   onSelect={() => setSelected(transaction)}
                   onSwipeDelete={() => onDelete(transaction)}
                   onSwipeDuplicate={onDuplicate && (() => onDuplicate(transaction))}
+                  index={rowIndex++}
+                  showDay={!showDayHeaders}
                 />
               ))}
-            </Card>
+            </div>
           </div>
         );
       })}
@@ -296,15 +318,22 @@ function TransactionRow({
   onSelect,
   onSwipeDelete,
   onSwipeDuplicate,
+  index,
+  showDay = false,
 }: {
   transaction: Transaction;
   customCategories: CustomCategory[];
   onSelect: () => void;
   onSwipeDelete: () => void;
   onSwipeDuplicate?: () => void;
+  /** Position in the whole list, for the staggered entrance. */
+  index: number;
+  /** Puts "Today", "Yesterday" or "20 Nov" before the time, where no day header says it. */
+  showDay?: boolean;
 }) {
   const isIncome = transaction.type === "income";
   const time = formatTime(transaction.createdAt);
+  const dayLabel = showDay ? shortDay(transaction.createdAt) : undefined;
   const accountLabel = useAccountLabel(transaction);
   const { contentRef, actionRef, handlers } = useRowSwipe({
     onLeft: onSwipeDelete,
@@ -312,7 +341,12 @@ function TransactionRow({
   });
 
   return (
-    <div className="relative overflow-hidden">
+    // Rises in when it first appears: on load in a short cascade, and on
+    // its own when a new entry is added.
+    <div
+      className="rise relative overflow-hidden rounded-[1.15rem] bg-[#0f0f10] ring-1 ring-white/6 ring-inset"
+      style={{ "--i": index } as React.CSSProperties}
+    >
       {/* Revealed under the row as it slides; colours come from data-side
           and brighten once data-armed says letting go will act. */}
       <div
@@ -342,13 +376,13 @@ function TransactionRow({
         type="button"
         onClick={onSelect}
         {...handlers}
-        className="relative flex w-full touch-pan-y items-center gap-3 px-4 py-2.5 text-left transition-colors select-none [-webkit-touch-callout:none] hover:bg-white/4 active:bg-white/6"
+        className="relative flex w-full touch-pan-y items-center gap-3 bg-[#0f0f10] px-3.5 py-3 text-left transition-colors select-none [-webkit-touch-callout:none] hover:bg-[#151516] active:bg-[#18181a]"
         aria-label={`${transaction.category}, ${isIncome ? "income" : "expense"} ${formatCurrency(transaction.amount)}${transaction.note ? `, ${transaction.note}` : ""}. Show actions`}
       >
         <span
           className={cn(
-            "relative flex size-10 shrink-0 items-center justify-center rounded-full",
-            "bg-white/8", isIncome ? "text-emerald-300" : "text-rose-300",
+            "relative flex size-10 shrink-0 items-center justify-center rounded-xl",
+            "bg-white/6", isIncome ? "text-emerald-300" : "text-white/80",
           )}
         >
           <CategoryIcon
@@ -362,20 +396,20 @@ function TransactionRow({
           {transaction.note && (
             <span className="block truncate text-xs text-white/65">{transaction.note}</span>
           )}
-          <span className="block truncate text-xs text-white/50">
-            {isIncome ? "Income" : "Expense"}
-            {time && ` · ${time}`}
-            {accountLabel && ` · ${accountLabel}`}
+          <span className="block truncate text-xs text-white/45">
+            {[dayLabel && time ? `${dayLabel}, ${time}` : (dayLabel ?? time), accountLabel]
+              .filter(Boolean)
+              .join(" · ")}
           </span>
         </span>
-        <span
-          className={cn(
-            "shrink-0 text-sm font-medium tabular-nums",
-            "text-white",
-          )}
-        >
-          {isIncome && "+"}
-          {formatCurrency(transaction.amount)}
+        <span className="shrink-0 text-right">
+          <span className="block text-sm font-medium tabular-nums text-white">
+            {isIncome ? "+" : "−"}
+            {formatCurrency(transaction.amount)}
+          </span>
+          <span className={cn("block text-[11px]", isIncome ? "text-emerald-300" : "text-rose-300/90")}>
+            {isIncome ? "Income" : "Expense"}
+          </span>
         </span>
       </button>
     </div>
@@ -423,7 +457,7 @@ function TransactionSheet({
                   className="size-6"
                 />
               </span>
-              <DialogTitle className="mt-2 font-display text-3xl font-bold tabular-nums">
+              <DialogTitle className="mt-2 text-3xl font-light tabular-nums">
                 {isIncome && "+"}
                 {formatCurrency(shown.amount)}
               </DialogTitle>

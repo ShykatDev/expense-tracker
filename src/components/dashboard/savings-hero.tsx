@@ -59,8 +59,8 @@ export function SavingsHero({
       className={cn(
         "relative isolate overflow-hidden rounded-3xl px-5 pt-6 pb-8 sm:px-8 sm:pt-8 sm:pb-10",
         "animate-in fade-in slide-in-from-top-2 duration-700 fill-mode-both",
-        // The blue gradient, with two soft light sources for depth.
-        "bg-[linear-gradient(145deg,#1d4ed8_0%,#2563eb_38%,#3b82f6_72%,#60a5fa_100%)]",
+        // The ember gradient, with two soft light sources for depth.
+        "bg-[linear-gradient(145deg,#b8400f_0%,#d9531a_38%,#e8602a_72%,#f5894f_100%)]",
       )}
     >
       {/* Lighting */}
@@ -70,7 +70,7 @@ export function SavingsHero({
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -right-20 -bottom-28 size-72 rounded-full bg-indigo-300/30 blur-3xl"
+        className="pointer-events-none absolute -right-20 -bottom-28 size-72 rounded-full bg-orange-300/30 blur-3xl"
       />
       <div
         aria-hidden="true"
@@ -80,11 +80,11 @@ export function SavingsHero({
       {/* Header: identity on the left, the add action on the right. */}
       <div className="relative flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <div className="flex size-9 items-center justify-center rounded-full bg-white/20 text-sm font-semibold text-white ring-1 ring-white/30 backdrop-blur-sm">
+          <div className="flex size-9 items-center justify-center rounded-full bg-white/20 text-sm font-medium text-white ring-1 ring-white/30 backdrop-blur-sm">
             ET
           </div>
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-white">
+            <p className="truncate text-sm font-medium text-white">
               Expense Tracker
             </p>
             <p className="truncate text-xs text-white/70">{monthLabel}</p>
@@ -98,7 +98,7 @@ export function SavingsHero({
           className={cn(
             "flex size-10 shrink-0 items-center justify-center rounded-full",
             "bg-white/20 text-white ring-1 ring-white/30 backdrop-blur-sm",
-            "transition-all duration-200 hover:bg-white/30 active:scale-90",
+            "press press-icon hover:bg-white/30",
           )}
         >
           <Plus className="size-5" />
@@ -112,7 +112,7 @@ export function SavingsHero({
         </p>
         <p
           className={cn(
-            "text-4xl font-semibold tracking-tight tabular-nums text-white sm:text-5xl",
+            "text-4xl font-light tracking-[-0.03em] tabular-nums text-white sm:text-5xl",
             "transition-all duration-300",
           )}
         >

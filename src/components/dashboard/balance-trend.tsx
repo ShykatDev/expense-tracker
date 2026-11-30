@@ -24,7 +24,7 @@ export function BalanceTrend({
         <span className="text-[11px] text-muted-foreground">Balance</span>
         <span
           className={cn(
-            "truncate text-sm font-semibold tabular-nums",
+            "truncate text-sm font-medium tabular-nums",
             balance < 0 ? "text-rose-400" : "text-foreground",
           )}
         >

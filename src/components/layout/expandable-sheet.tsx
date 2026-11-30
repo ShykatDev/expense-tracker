@@ -13,8 +13,12 @@ import { cn } from "@/lib/utils";
 const MIN_PEEK = 340;
 /** Space between the hero's header row and the top of the open sheet. */
 const HEADER_GAP = 16;
-/** How far the sheet tucks up under the bottom of the hero when collapsed. */
-const HERO_OVERLAP = 28;
+/**
+ * How far the sheet tucks up under the bottom of the hero when collapsed.
+ * Negative: the hero is its own card, so the sheet sits a strip of black
+ * below it instead.
+ */
+const HERO_OVERLAP = -8;
 /** A flick faster than this (px per ms) decides the direction on its own. */
 const FLICK = 0.45;
 const SNAP = "520ms cubic-bezier(0.22, 1, 0.36, 1)";
@@ -63,8 +67,8 @@ export function ExpandableSheet({
   hero: React.ReactNode;
   peek?: (expanded: boolean) => React.ReactNode;
   details: React.ReactNode;
-  /** The nudge under `peek` while collapsed. */
-  hint?: string;
+  /** The nudge under `peek` while collapsed; null for none. */
+  hint?: string | null;
   previewDetails?: boolean;
 }) {
   const rootRef = React.useRef<HTMLDivElement>(null);
@@ -136,8 +140,12 @@ export function ExpandableSheet({
 
     const measure = () => {
       // The open sheet stops a little below the hero's header row.
+      // Measured on screen: the header sits inside the inset hero card, so
+      // its offsetTop alone would miss the card's margin.
       const header = heroEl.querySelector<HTMLElement>("[data-hero-header]");
-      const compactH = header ? header.offsetTop + header.offsetHeight + HEADER_GAP : 0;
+      const compactH = header
+        ? Math.round(header.getBoundingClientRect().bottom - root.getBoundingClientRect().top) + HEADER_GAP
+        : 0;
       root.style.setProperty("--compact-h", `${compactH}px`);
       const ideal = heroEl.offsetHeight - HERO_OVERLAP - compactH;
       const room = root.clientHeight - MIN_PEEK - compactH;
@@ -278,23 +286,28 @@ export function ExpandableSheet({
       {/* The sheet */}
       <div
         ref={sheetRef}
-        // Top edge: a 1px border in the hero's blue (it follows the rounded
-        // corners) and a faint blue wash fading out within ~8rem.
+        // Its own rounded panel, inset like the hero card above it, with a
+        // hairline top edge in ember.
         //
-        // As the sheet is swiped up (--sheet-p 0 → 1) its top turns partly
-        // see-through, so the navy hero glows through it: a blue tint rather
-        // than a flat slab. Only the alpha changes, no backdrop blur — blur on
-        // a moving layer is what made scrolling lag on iPhone. The lower part
-        // stays solid black so content below reads cleanly.
-        className="absolute inset-x-0 bottom-0 z-10 flex flex-col rounded-t-[2rem] border-t border-[#7fa3ec]/25 shadow-[0_-20px_50px_-20px_rgba(0,0,0,0.8)] will-change-transform"
+        // As the sheet is swiped up (--sheet-p 0 → 1) a soft ember glow grows
+        // in its top right corner, where the hero's light comes from, and
+        // only its very top lets a hint of the hero through, so the cards
+        // keep their contrast. Only alpha
+        // changes, no backdrop blur — blur on a moving layer is what made
+        // scrolling lag on iPhone. The lower part stays solid black so
+        // content below reads cleanly.
+        className="absolute inset-x-1.5 bottom-0 z-10 flex flex-col rounded-t-[1.9rem] border-t border-[#f0956a]/22 shadow-[0_-20px_50px_-20px_rgba(0,0,0,0.8)] will-change-transform"
         style={{
           top: "var(--compact-h, 0px)",
           background:
-            "radial-gradient(120% 8rem at 50% 0%, rgba(127,163,236,0.08), transparent), " +
+            "radial-gradient(70% 10rem at 100% 0%, rgb(232 96 36 / calc(var(--sheet-p, 0) * 0.26)) 0%, rgb(217 83 26 / calc(var(--sheet-p, 0) * 0.07)) 45%, transparent 75%), " +
+            "radial-gradient(120% 8rem at 50% 0%, rgba(240,150,106,0.05), transparent), " +
+            // Nearly opaque, so the cards read cleanly over the moving silk:
+            // only the very top lets a little of the hero through.
             "linear-gradient(180deg, " +
-            "rgb(18 19 22 / calc(1 - var(--sheet-p, 0) * 0.45)) 0%, " +
-            "rgb(6 6 7 / calc(1 - var(--sheet-p, 0) * 0.3)) 16rem, " +
-            "#000 28rem)",
+            "rgb(16 13 12 / calc(1 - var(--sheet-p, 0) * 0.14)) 0%, " +
+            "rgb(9 8 7) 7rem, " +
+            "#050404 24rem)",
         }}
       >
         <button
@@ -310,7 +323,7 @@ export function ExpandableSheet({
         <div
           ref={scrollerRef}
           className={cn(
-            "min-h-0 flex-1 overscroll-contain px-5 sm:px-8",
+            "min-h-0 flex-1 overscroll-contain px-3.5 sm:px-7",
             expanded ? "overflow-y-auto" : "overflow-hidden",
           )}
         >
@@ -318,6 +331,7 @@ export function ExpandableSheet({
 
           {/* A nudge to swipe. It fades out and its space collapses as the
               sheet opens, so it doesn't leave a hole above the details. */}
+          {hint && (
           <div
             className="overflow-hidden"
             style={{ height: "calc((1 - var(--sheet-p)) * 3rem)" }}
@@ -326,18 +340,19 @@ export function ExpandableSheet({
             type="button"
             onClick={() => snapTo(true)}
             tabIndex={expanded ? -1 : 0}
-            className="mx-auto mt-5 flex items-center gap-1 rounded-full px-3 py-1.5 text-[11px] text-white/50 transition-colors hover:text-white/60"
+            className="press mx-auto mt-5 flex items-center gap-1 rounded-full px-3 py-1.5 text-[11px] text-white/50 hover:text-white/60"
             style={{ opacity: "calc(1 - var(--sheet-p) * 2)" }}
           >
             <ChevronUp className="size-3.5 animate-bounce [animation-duration:2s]" />
             {hint}
           </button>
           </div>
+          )}
 
           <div
             className={cn(
-              "flex flex-col gap-10 pb-[calc(7rem+env(safe-area-inset-bottom))]",
-              peek ? "pt-10" : "pt-4",
+              "flex flex-col gap-8 pb-[calc(7rem+env(safe-area-inset-bottom))]",
+              peek ? (hint ? "pt-8" : "pt-3") : "pt-4",
             )}
             style={
               previewDetails

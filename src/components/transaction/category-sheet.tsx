@@ -54,7 +54,7 @@ export function CategorySheet({
               onClick={() => onSelect(category.label)}
               aria-pressed={isSelected}
               className={cn(
-                "flex min-w-0 items-center gap-2.5 rounded-full p-1.5 pr-4 text-left text-sm lowercase transition-colors active:scale-[0.98]",
+                "press [--press-to:0.98] flex min-w-0 items-center gap-2.5 rounded-full p-1.5 pr-4 text-left text-sm lowercase",
                 isSelected
                   ? "bg-black text-white"
                   : "bg-neutral-100 text-neutral-900 hover:bg-neutral-200/70",
@@ -86,7 +86,7 @@ export function CategorySheet({
           type="submit"
           disabled={!custom.trim()}
           aria-label="Use custom name"
-          className="flex size-11 shrink-0 items-center justify-center rounded-full bg-black text-white transition-opacity disabled:opacity-30"
+          className="press press-icon flex size-11 shrink-0 items-center justify-center rounded-full bg-black text-white disabled:opacity-30"
         >
           <Check className="size-4" />
         </button>

@@ -217,7 +217,7 @@ export function AffordCheckDialog({
           value={amount}
           onChange={setAmount}
           label="Price"
-          className="text-5xl font-bold"
+          className="text-5xl font-light"
         />
 
         <div className="-mx-6 flex gap-2 overflow-x-auto px-6 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -231,7 +231,7 @@ export function AffordCheckDialog({
                 aria-pressed={selected}
                 onClick={() => setCategoryLabel(selected ? null : category.label)}
                 className={cn(
-                  "flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs transition-colors active:scale-95",
+                  "press flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs",
                   selected ? "bg-white text-black" : "bg-white/8 text-white/75 hover:bg-white/12",
                 )}
               >
@@ -282,7 +282,7 @@ function AffordResult({ result, price }: { result: Affordability; price: number 
       <div className={cn("flex items-start gap-3 rounded-3xl p-4 ring-1", meta.className)} aria-live="polite">
         <Icon className={cn("mt-0.5 size-5 shrink-0", meta.iconClass)} />
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-white">{meta.title}</p>
+          <p className="text-sm font-medium text-white">{meta.title}</p>
           <p className="mt-0.5 text-xs text-white/65">{verdictDetail(result, price)}</p>
         </div>
       </div>

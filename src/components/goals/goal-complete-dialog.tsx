@@ -119,7 +119,7 @@ export function GoalCompleteDialog({
                     aria-checked={selected}
                     onClick={() => setSource(option.value)}
                     className={cn(
-                      "flex items-start gap-3 rounded-3xl p-4 text-left ring-1 transition-colors",
+                      "press [--press-to:0.98] flex items-start gap-3 rounded-3xl p-4 text-left ring-1",
                       selected ? "bg-white/10 ring-white/40" : "bg-white/5 ring-transparent hover:bg-white/8",
                     )}
                   >

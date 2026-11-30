@@ -25,7 +25,7 @@ export function BottomActionBar() {
           <Button
             size="lg"
             aria-label="Add income"
-            className="gap-1 border-emerald-500/25 bg-emerald-500/15 text-emerald-400 active:scale-[0.98] hover:bg-emerald-500/25"
+            className="press [--press-to:0.98] gap-1 border-emerald-500/25 bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25"
             onClick={() => router.push("/transaction?type=income")}
           >
             <ArrowUpRight className="size-4" />
@@ -34,7 +34,7 @@ export function BottomActionBar() {
           <Button
             size="lg"
             aria-label="Add expense"
-            className="gap-1 border-rose-500/25 bg-rose-500/15 text-rose-400 active:scale-[0.98] hover:bg-rose-500/25"
+            className="press [--press-to:0.98] gap-1 border-rose-500/25 bg-rose-500/15 text-rose-400 hover:bg-rose-500/25"
             onClick={() => router.push("/transaction?type=expense")}
           >
             <ArrowDownRight className="size-4" />

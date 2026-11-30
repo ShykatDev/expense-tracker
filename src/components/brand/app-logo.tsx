@@ -29,9 +29,9 @@ export function AppLogo({
     <svg viewBox="0 0 64 64" fill="none" aria-hidden="true" className={cn("shrink-0", className)}>
       <defs>
         <linearGradient id={`${id}-bg`} x1="0" y1="0" x2="0" y2="64" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#14398a" />
-          <stop offset="0.55" stopColor="#0a1f4f" />
-          <stop offset="1" stopColor="#040915" />
+          <stop offset="0" stopColor="#a8361a" />
+          <stop offset="0.55" stopColor="#5a1a0a" />
+          <stop offset="1" stopColor="#0b0403" />
         </linearGradient>
         <radialGradient
           id={`${id}-glow`}
@@ -41,12 +41,12 @@ export function AppLogo({
           gradientUnits="userSpaceOnUse"
           gradientTransform="translate(50 18) rotate(90) scale(30)"
         >
-          <stop offset="0" stopColor="#3b82f6" stopOpacity="0.55" />
-          <stop offset="1" stopColor="#3b82f6" stopOpacity="0" />
+          <stop offset="0" stopColor="#e8602a" stopOpacity="0.55" />
+          <stop offset="1" stopColor="#e8602a" stopOpacity="0" />
         </radialGradient>
         <linearGradient id={`${id}-line`} x1="10" y1="0" x2="52" y2="0" gradientUnits="userSpaceOnUse">
           <stop offset="0" stopColor="#ffffff" stopOpacity="0.45" />
-          <stop offset="1" stopColor="#b9d0ff" />
+          <stop offset="1" stopColor="#ffc2a3" />
         </linearGradient>
       </defs>
       <rect width="64" height="64" rx="15" fill={`url(#${id}-bg)`} />
@@ -64,8 +64,8 @@ export function AppLogo({
         cx="50"
         cy="22"
         r="5.5"
-        fill="#0a1f4f"
-        stroke="#d6e4ff"
+        fill="#5a1a0a"
+        stroke="#ffe2d1"
         strokeWidth="3"
         className={animated ? "pulse-dot" : undefined}
       />
@@ -93,7 +93,7 @@ export function AppMark({ className }: { className?: string }) {
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <circle cx="50" cy="22" r="4.75" fill="#0a1f4f" stroke="currentColor" strokeWidth="3" />
+      <circle cx="50" cy="22" r="4.75" fill="#5a1a0a" stroke="currentColor" strokeWidth="3" />
     </svg>
   );
 }

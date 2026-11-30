@@ -7,32 +7,32 @@ import { useCategories } from "@/components/categories/categories-provider";
 import { useTargets } from "@/components/targets/targets-provider";
 import {
   computeTotals,
-  formatCurrency,
   isWithinDateRange,
   type DateRangeFilter,
   type Transaction,
 } from "@/lib/transactions";
-import { SheetButton, SheetSection } from "@/components/layout/app-shell";
-import { getSavingsVerdict } from "@/lib/savings";
+import { SheetLink, SheetSection } from "@/components/layout/app-shell";
+import { buildMonthPlan } from "@/lib/month-plan";
 import { monthKey } from "@/lib/targets";
-import { findBudgetAlerts } from "@/lib/budget-alerts";
 
 import { usePublishBalance } from "./balance-summary-store";
 import { AccountBalances } from "./account-balances";
-import { AffordCheckCard } from "./afford-check";
-import { BudgetAlerts } from "./budget-alerts";
 import { useTransactionActions } from "./use-transaction-actions";
 import { DashboardHero } from "./dashboard-hero";
 import { ExpandableSheet } from "@/components/layout/expandable-sheet";
 import { MonthlyRecap } from "./monthly-recap";
 import { RecurringDueCard } from "@/components/recurring/recurring-due-card";
+import { useRecurring } from "@/components/recurring/recurring-provider";
+import { DaysLeftCard } from "./days-left-card";
 import { useMonthNav } from "./navbar";
 import { SpendingCalendar } from "./spending-calendar";
-import { SpendingAnalytics, SpentCategories } from "./spending-analytics";
 import { TargetsList } from "./targets-list";
 import { TransactionHistory } from "./transaction-history";
 import { useTransactions } from "./transactions-provider";
 
+
+/** How many of the latest entries Home shows under "Recent activity". */
+const RECENT_COUNT = 5;
 
 function startOfMonth(monthOffset: number) {
   const now = new Date();
@@ -148,6 +148,13 @@ export function Dashboard() {
     return previous.length > 0 ? computeTotals(previous).balance : null;
   }, [transactions, previousMonthAnchor]);
 
+  const previousMonthExpense = React.useMemo(() => {
+    const previous = transactions.filter((t) =>
+      isWithinDateRange(t.createdAt, "month", previousMonthAnchor),
+    );
+    return previous.length > 0 ? computeTotals(previous).expense : null;
+  }, [transactions, previousMonthAnchor]);
+
   // Savings is a monthly figure, so it is always measured against the
   // navbar's month rather than the date chip.
   const monthTotals = React.useMemo(
@@ -179,6 +186,7 @@ export function Dashboard() {
       monthTotals={monthTotals}
       monthTransactions={monthTransactions}
       previousMonthSavings={previousMonthSavings}
+      previousMonthExpense={previousMonthExpense}
       spentByCategoryLabel={spentByCategoryLabel}
       monthAnchor={monthAnchor}
       monthKey={monthKey(monthAnchor)}
@@ -188,9 +196,9 @@ export function Dashboard() {
 
 function DashboardContent({
   allTransactions,
-  monthTotals,
   monthTransactions,
   previousMonthSavings,
+  previousMonthExpense,
   spentByCategoryLabel,
   monthAnchor,
   monthKey: currentMonthKey,
@@ -199,6 +207,7 @@ function DashboardContent({
   monthTotals: { income: number; expense: number; balance: number };
   monthTransactions: Transaction[];
   previousMonthSavings: number | null;
+  previousMonthExpense: number | null;
   spentByCategoryLabel: Record<string, number>;
   monthAnchor: Date;
   monthKey: string;
@@ -206,6 +215,7 @@ function DashboardContent({
   const router = useRouter();
   const { categories } = useCategories();
   const { targets } = useTargets();
+  const { rules, now } = useRecurring();
   const transactionActions = useTransactionActions();
 
   const allCustomCategories = React.useMemo(
@@ -213,116 +223,72 @@ function DashboardContent({
     [categories.income, categories.expense],
   );
 
-  // Home lists only today's entries, newest first; History has the rest.
-  const todayTransactions = React.useMemo(
-    () =>
-      allTransactions
-        .filter((t) => isWithinDateRange(t.createdAt, "today", monthAnchor))
-        .sort((a, b) => b.createdAt - a.createdAt),
-    [allTransactions, monthAnchor],
-  );
-  const todaySpent = todayTransactions.reduce(
-    (sum, t) => (t.type === "expense" ? sum + t.amount : sum),
-    0,
+  // Day by day: the month card in the hero and the days-left card share it.
+  const plan = React.useMemo(
+    () => buildMonthPlan({ monthAnchor, transactions: monthTransactions, rules, now }),
+    [monthAnchor, monthTransactions, rules, now],
   );
 
-  // Targets at or past 80% of the navbar month's cap, for the alert strip.
-  const budgetAlerts = React.useMemo(
-    () =>
-      findBudgetAlerts({
-        targets,
-        monthKey: currentMonthKey,
-        spentByLabel: spentByCategoryLabel,
-        customCategories: allCustomCategories,
-      }),
-    [targets, currentMonthKey, spentByCategoryLabel, allCustomCategories],
+  // The latest few entries, newest first; History has the rest.
+  const recentTransactions = React.useMemo(
+    () => [...allTransactions].sort((a, b) => b.createdAt - a.createdAt).slice(0, RECENT_COUNT),
+    [allTransactions],
   );
-
-  const verdict = React.useMemo(
-    () =>
-      getSavingsVerdict({
-        income: monthTotals.income,
-        expense: monthTotals.expense,
-        previousSavings: previousMonthSavings,
-      }),
-    [monthTotals.income, monthTotals.expense, previousMonthSavings],
-  );
-
 
   return (
-    <>
-      <ExpandableSheet
-        hero={
-          <DashboardHero
-            savings={monthTotals.balance}
-            income={monthTotals.income}
-            expense={monthTotals.expense}
-            verdict={verdict}
+    <ExpandableSheet
+      hero={
+        <DashboardHero
+          plan={plan}
+          monthAnchor={monthAnchor}
+          previousMonthSavings={previousMonthSavings}
+          previousMonthExpense={previousMonthExpense}
+        />
+      }
+      peek={() => <DaysLeftCard plan={plan} monthAnchor={monthAnchor} />}
+      // The sections below show from the start, clipped by the collapsed
+      // sheet, so Home reads as one page; swiping up opens the rest.
+      previewDetails
+      hint={null}
+      details={
+        <>
+          {/* Time-sensitive first: recurring entries waiting to be
+              confirmed, then last month's recap. Each renders nothing when
+              it has nothing to say. Budget warnings live in the Budgets
+              card itself (ember bars, "over" / "left" lines). */}
+          <RecurringDueCard compact />
+
+          <MonthlyRecap transactions={allTransactions} />
+
+          <TargetsList
+            monthKey={currentMonthKey}
+            spentByCategoryLabel={spentByCategoryLabel}
+            targets={targets}
+            customCategories={allCustomCategories}
           />
-        }
-        peek={(expanded) => (
-          <SpendingAnalytics
-            transactions={allTransactions}
-            monthAnchor={monthAnchor}
-            detailed={expanded}
-          />
-        )}
-        details={
-          <>
-            {/* Time-sensitive cards first: recurring entries waiting to be
-                confirmed, last month's recap, then budget warnings. Each
-                renders nothing when it has nothing to say. */}
-            <RecurringDueCard />
 
-            <MonthlyRecap transactions={allTransactions} />
+          {/* Balance per account; hidden while Cash is the only one. */}
+          <AccountBalances />
 
-            <BudgetAlerts alerts={budgetAlerts} />
+          <SpendingCalendar transactions={monthTransactions} monthAnchor={monthAnchor} />
 
-            {/* Balance per account; hidden while Cash is the only one. */}
-            <AccountBalances />
-
-            <AffordCheckCard />
-
-            <SpentCategories
-              transactions={monthTransactions}
+          <SheetSection
+            title="Recent activity"
+            subtitle="Your latest entries"
+            action={
+              <SheetLink onClick={() => router.push("/history")}>View all</SheetLink>
+            }
+          >
+            <TransactionHistory
+              transactions={recentTransactions}
+              showDayHeaders={false}
               customCategories={allCustomCategories}
+              {...transactionActions}
+              emptyMessage="Nothing added yet."
             />
-
-            <SpendingCalendar
-              transactions={monthTransactions}
-              monthAnchor={monthAnchor}
-            />
-
-            <TargetsList
-              monthKey={currentMonthKey}
-              spentByCategoryLabel={spentByCategoryLabel}
-              targets={targets}
-              customCategories={allCustomCategories}
-            />
-
-            <SheetSection
-              title="Today"
-              subtitle={
-                todayTransactions.length > 0
-                  ? `${todayTransactions.length} ${todayTransactions.length === 1 ? "entry" : "entries"}${todaySpent > 0 ? ` · ${formatCurrency(todaySpent)} spent` : ""}`
-                  : undefined
-              }
-              action={
-                <SheetButton onClick={() => router.push("/history")}>See all</SheetButton>
-              }
-            >
-              <TransactionHistory
-                transactions={todayTransactions}
-                showDayHeaders={false}
-                customCategories={allCustomCategories}
-                {...transactionActions}
-                emptyMessage="Nothing added today yet."
-              />
-            </SheetSection>
-          </>
-        }
-      />
-
-    </>
+          </SheetSection>
+        </>
+      }
+    />
   );
 }

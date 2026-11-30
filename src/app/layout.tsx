@@ -53,7 +53,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   // Matches the top of the hero so the status bar blends into it.
-  themeColor: "#0d2a6b",
+  themeColor: "#0b0403",
   colorScheme: "dark",
   width: "device-width",
   initialScale: 1,

@@ -69,7 +69,7 @@ export function DeleteAccountBlock() {
             <UserX className="size-4" />
           </div>
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-white">Delete my account</p>
+            <p className="text-sm font-medium text-white">Delete my account</p>
             <p className="mt-0.5 text-xs leading-relaxed text-white/50">
               Removes your account and everything synced to it, on every device. You can
               sign in again later, but you&apos;ll start from nothing.

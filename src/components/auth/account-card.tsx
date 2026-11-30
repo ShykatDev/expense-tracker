@@ -80,7 +80,7 @@ function SessionAccountCard() {
             onClick={handleSignOut}
             disabled={signingOut}
             aria-label="Sign out"
-            className="flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs text-white/60 ring-1 ring-white/12 transition-colors hover:bg-white/6 hover:text-white active:scale-95 disabled:opacity-60"
+            className="press flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs text-white/60 ring-1 ring-white/12 hover:bg-white/6 hover:text-white disabled:opacity-60"
           >
             <LogOut className="size-3.5" />
             {signingOut ? "Signing out…" : "Sign out"}
@@ -114,11 +114,11 @@ function UnavailableAccountCard() {
 }
 
 const SIGN_IN_CLASS =
-  "flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-white px-3.5 text-xs font-medium text-neutral-900 transition-transform active:scale-95 disabled:pointer-events-none disabled:opacity-40";
+  "press flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-white px-3.5 text-xs font-medium text-neutral-900 disabled:pointer-events-none disabled:opacity-40";
 
 function InitialAvatar({ letter }: { letter: string }) {
   return (
-    <span className="flex size-12 items-center justify-center rounded-full bg-[#b9d0ff]/15 text-lg font-semibold text-[#dfe8ff] ring-2 ring-white/10">
+    <span className="flex size-12 items-center justify-center rounded-full bg-[#ffc2a3]/15 text-lg font-medium text-[#ffe4d6] ring-2 ring-white/10">
       {letter}
     </span>
   );

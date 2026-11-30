@@ -161,7 +161,7 @@ export function AccountDialog({
                     aria-checked={selected}
                     aria-label={option.name}
                     onClick={() => pickProvider(option.id)}
-                    className="flex min-w-0 flex-col items-center gap-1.5 active:scale-95"
+                    className="press flex min-w-0 flex-col items-center gap-1.5"
                   >
                     <ProviderLogo
                       provider={option}
@@ -187,7 +187,7 @@ export function AccountDialog({
                 aria-checked={provider === undefined}
                 aria-label="Custom account"
                 onClick={() => pickProvider(undefined)}
-                className="flex min-w-0 flex-col items-center gap-1.5 active:scale-95"
+                className="press flex min-w-0 flex-col items-center gap-1.5"
               >
                 <span
                   className={cn(
@@ -230,7 +230,7 @@ export function AccountDialog({
                   onClick={() => setKind(option.value)}
                   aria-pressed={kind === option.value}
                   className={cn(
-                    "flex h-9 items-center gap-1.5 rounded-full px-3.5 text-sm transition-colors active:scale-95",
+                    "press flex h-9 items-center gap-1.5 rounded-full px-3.5 text-sm",
                     kind === option.value
                       ? "bg-white text-black"
                       : "bg-white/6 text-white/75 hover:bg-white/10",

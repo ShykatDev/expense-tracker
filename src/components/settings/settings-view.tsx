@@ -158,7 +158,7 @@ export function SettingsView({
             <button
               type="button"
               onClick={() => setInstallOpen(true)}
-              className="mt-5 flex h-10 items-center gap-2 rounded-full bg-white/12 pr-4 pl-3 text-sm text-white ring-1 ring-white/15 transition-[transform,background-color] hover:bg-white/20 active:scale-95"
+              className="press mt-5 flex h-10 items-center gap-2 rounded-full bg-white/12 pr-4 pl-3 text-sm text-white ring-1 ring-white/15 hover:bg-white/20"
             >
               <Smartphone className="size-4 text-white/70" />
               Install app
@@ -249,7 +249,7 @@ export function SettingsView({
                     <Database className="size-4" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-white">Reset all data</p>
+                    <p className="text-sm font-medium text-white">Reset all data</p>
                     <p className="mt-0.5 text-xs leading-relaxed text-white/50">
                       Permanently deletes every transaction, custom category,
                       target, goal, account and transfer, and restores the
@@ -260,7 +260,7 @@ export function SettingsView({
                 <button
                   type="button"
                   onClick={() => setConfirmOpen(true)}
-                  className="flex h-12 items-center justify-center gap-2 rounded-full bg-amber-500/15 px-5 text-sm font-medium text-amber-200 ring-1 ring-amber-400/30 transition-colors hover:bg-amber-500/25 active:scale-[0.98]"
+                  className="press [--press-to:0.98] flex h-12 items-center justify-center gap-2 rounded-full bg-amber-500/15 px-5 text-sm font-medium text-amber-200 ring-1 ring-amber-400/30 hover:bg-amber-500/25"
                 >
                   <Trash2 className="size-4" />
                   Reset all data

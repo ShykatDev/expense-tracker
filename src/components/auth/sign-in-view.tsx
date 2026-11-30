@@ -20,7 +20,7 @@ import { endGuestMode, startGuestMode } from "@/lib/guest";
 
 /** Same deep-navy gradient as the app's hero, so sign-in feels like the app. */
 const BACKGROUND =
-  "radial-gradient(75% 55% at 88% 22%, rgba(59,130,246,0.26) 0%, rgba(59,130,246,0) 70%), radial-gradient(60% 45% at 0% 0%, rgba(96,165,250,0.10) 0%, rgba(96,165,250,0) 70%), linear-gradient(180deg, #0a1f52 0%, #08183d 30%, #050e24 60%, #020409 100%)";
+  "radial-gradient(75% 55% at 88% 22%, rgba(232,96,42,0.26) 0%, rgba(232,96,42,0) 70%), radial-gradient(60% 45% at 0% 0%, rgba(245,137,79,0.10) 0%, rgba(245,137,79,0) 70%), linear-gradient(180deg, #3a1207 0%, #2a0b04 30%, #140602 60%, #080302 100%)";
 
 const POINTS = [
   { icon: Smartphone, text: "Your phone and laptop stay in sync" },
@@ -92,7 +92,7 @@ export function SignInView() {
         <span className="flex size-16 items-center justify-center rounded-3xl bg-white/10 ring-1 ring-white/15">
           <AppMark className="size-9 text-white" />
         </span>
-        <h1 className="mt-6 font-display text-4xl font-bold tracking-tight text-white">Pulse</h1>
+        <h1 className="mt-6 text-4xl font-light tracking-[-0.03em] text-white">Pulse</h1>
         <p className="mt-2 max-w-64 text-sm leading-relaxed text-white/60">
           Your income, spending and goals — at a glance.
         </p>
@@ -103,7 +103,7 @@ export function SignInView() {
               key={point.text}
               className="flex items-center gap-3 rounded-2xl bg-white/6 px-4 py-3 ring-1 ring-white/8"
             >
-              <point.icon className="size-4 shrink-0 text-[#b9d0ff]" />
+              <point.icon className="size-4 shrink-0 text-[#ffc2a3]" />
               <span className="text-sm text-white/80">{point.text}</span>
             </li>
           ))}
@@ -115,7 +115,7 @@ export function SignInView() {
           type="button"
           onClick={handleGoogle}
           disabled={pending || skipping}
-          className="flex h-14 w-full items-center justify-center gap-3 rounded-full bg-white text-[15px] font-medium text-neutral-900 shadow-[0_10px_30px_-12px_rgba(0,0,0,0.6)] transition-[transform,opacity] active:scale-[0.98] disabled:opacity-70"
+          className="press [--press-to:0.98] flex h-14 w-full items-center justify-center gap-3 rounded-full bg-white text-[15px] font-medium text-neutral-900 shadow-[0_10px_30px_-12px_rgba(0,0,0,0.6)] disabled:opacity-70"
         >
           {pending ? (
             <Loader2 className="size-5 animate-spin text-neutral-500" />
@@ -128,7 +128,7 @@ export function SignInView() {
           type="button"
           onClick={() => setConfirmSkip(true)}
           disabled={pending || skipping}
-          className="flex h-12 w-full items-center justify-center rounded-full text-sm font-medium text-white/70 ring-1 ring-white/15 transition-[transform,color,background-color] hover:bg-white/6 hover:text-white active:scale-[0.98] disabled:opacity-60"
+          className="press [--press-to:0.98] flex h-12 w-full items-center justify-center rounded-full text-sm font-medium text-white/70 ring-1 ring-white/15 hover:bg-white/6 hover:text-white disabled:opacity-60"
         >
           Skip for now
         </button>
@@ -149,7 +149,7 @@ export function SignInView() {
           <ul className="flex flex-col gap-2.5">
             {GUEST_NOTES.map((note) => (
               <li key={note.title} className="flex gap-3 rounded-2xl bg-white/6 px-4 py-3">
-                <note.icon className="mt-0.5 size-4 shrink-0 text-[#b9d0ff]" />
+                <note.icon className="mt-0.5 size-4 shrink-0 text-[#ffc2a3]" />
                 <span className="min-w-0">
                   <span className="block text-sm font-medium text-white">{note.title}</span>
                   <span className="mt-0.5 block text-xs leading-relaxed text-white/55">

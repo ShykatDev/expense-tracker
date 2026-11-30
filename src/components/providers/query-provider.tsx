@@ -5,6 +5,10 @@ import * as React from "react";
 import { toast } from "@yusufceng1z/ding-react";
 
 import { startSync } from "@/lib/offline/sync";
+// Tap tracking for dialogs that grow from the button that opened them, and
+// iOS :active support for press feedback. Loaded here because every screen
+// mounts this provider.
+import "@/lib/tap-origin";
 
 /** The synced data areas, by query key. */
 const PERSISTED_KEYS = ["transactions", "accounts", "categories", "targets", "goals", "recurring"];

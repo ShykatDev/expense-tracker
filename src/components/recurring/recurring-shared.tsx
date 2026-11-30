@@ -39,7 +39,7 @@ export function RecurringCategoryIcon({
     <span
       className={cn(
         "flex size-10 shrink-0 items-center justify-center rounded-full",
-        type === "income" ? "bg-[#b9d0ff]/15 text-[#dfe8ff]" : "bg-white/8 text-white/80",
+        type === "income" ? "bg-[#ffc2a3]/15 text-[#ffe4d6]" : "bg-white/8 text-white/80",
         className,
       )}
     >

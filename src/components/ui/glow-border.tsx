@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * A slow light that travels around the edge of its parent, in the hero's
- * blue. Place it inside a `relative` element; by default it takes the
+ * ember. Place it inside a `relative` element; by default it takes the
  * parent's corner radius.
  *
  * A conic gradient is spun with a plain transform (compositor-only, no
@@ -46,7 +46,7 @@ export function GlowBorder({
           opacity: strength,
           animationDuration: `${duration}s`,
           background:
-            "conic-gradient(from 0deg, rgba(75,122,214,0) 0deg, rgba(75,122,214,0) 200deg, rgba(75,122,214,0.55) 280deg, rgba(185,208,255,0.95) 320deg, rgba(75,122,214,0) 360deg)",
+            "conic-gradient(from 0deg, rgba(217,83,26,0) 0deg, rgba(217,83,26,0) 200deg, rgba(217,83,26,0.55) 280deg, rgba(255,194,163,0.95) 320deg, rgba(217,83,26,0) 360deg)",
         }}
       />
     </span>

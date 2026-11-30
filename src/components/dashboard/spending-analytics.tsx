@@ -289,7 +289,7 @@ export function SpendingAnalytics({
       <div className="flex items-end justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs text-white/50">Spending · {rangeLabel}</p>
-          <p className="mt-1 font-display text-[1.6rem] leading-none font-semibold tracking-tight tabular-nums text-white/90">
+          <p className="mt-1 text-[1.6rem] leading-none font-light tracking-[-0.03em] tabular-nums text-white/90">
             {formatCurrency(total)}
           </p>
         </div>
@@ -342,7 +342,7 @@ export function SpendingAnalytics({
               className="pointer-events-none absolute inset-y-0 transition-[left] duration-300 ease-out"
               style={{ left: `${xOf(activeIndex) * 100}%` }}
             >
-              {/* The marker: a 2px ring in the hero's radial blue around a
+              {/* The marker: a 2px ring in the hero's radial ember around a
                   frosted, translucent centre: the line shows through it softly
                   blurred. The ring is
                   a gradient disc with its middle masked out. */}
@@ -358,7 +358,7 @@ export function SpendingAnalytics({
                   className="absolute inset-0 rounded-full p-0.5"
                   style={{
                     background:
-                      "radial-gradient(circle at 30% 25%, #b9d0ff 0%, #4b7ad6 40%, #14398a 75%, #0a1f4f 100%)",
+                      "radial-gradient(circle at 30% 25%, #ffc2a3 0%, #f07a3a 40%, #a8361a 75%, #5a1a0a 100%)",
                     WebkitMask:
                       "linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)",
                     WebkitMaskComposite: "xor",
@@ -424,7 +424,7 @@ export function SpendingAnalytics({
               key={bucket.key}
               className={cn(
                 "truncate text-center text-[11px] lowercase transition-colors",
-                index === activeIndex ? "font-semibold text-white/85" : "text-white/50",
+                index === activeIndex ? "font-medium text-white/85" : "text-white/50",
               )}
             >
               {bucket.sub ?? bucket.label}
@@ -550,7 +550,7 @@ function CategoryShareRow({
         <div
           className={cn(
             "h-full rounded-full",
-            tone === "top" ? "bg-[#7fa3ec]" : tone === "normal" ? "bg-[#7fa3ec]/45" : "bg-white/25",
+            tone === "top" ? "bg-[#e0703f]" : tone === "normal" ? "bg-[#e0703f]/45" : "bg-white/25",
           )}
           style={{ width: `${Math.max(share * 100, 2)}%` }}
         />
@@ -566,7 +566,7 @@ const TOP_CATEGORIES = 4;
 /**
  * Where this month's spending went, compact and in one hue: a short ranked
  * list (name, share, amount) with a thin bar under each row whose length is
- * that category's share of the month. The largest is the brighter blue; the
+ * that category's share of the month. The largest is the brighter ember; the
  * rest a softer step of it. Past the top four, categories fold into "Other",
  * which expands to list them.
  */
@@ -591,7 +591,7 @@ export function SpentCategories({
   return (
     <section className="flex flex-col gap-3">
       <div className="flex items-baseline justify-between gap-3 px-1">
-        <h2 className="text-sm font-semibold text-white">Spent by category</h2>
+        <h2 className="text-sm font-medium text-white">Spent by category</h2>
         {total > 0 && (
           <p className="text-xs tabular-nums text-white/50">
             {formatCurrency(total)} · {rows.length} {rows.length === 1 ? "category" : "categories"}

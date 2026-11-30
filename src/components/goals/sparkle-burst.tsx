@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { createPortal } from "react-dom";
 
 /** How many sparkles fly out of the burst. */
 const COUNT = 22;
@@ -26,8 +27,8 @@ const PARTICLES = Array.from({ length: COUNT }, (_, i) => {
     delay: noise(i, 4) * 180,
     duration: 900 + noise(i, 5) * 500,
     rotate: (noise(i, 6) - 0.5) * 180,
-    // White and the hero's blue only — one accent, as everywhere else.
-    color: i % 3 === 0 ? "#a9c4ff" : i % 3 === 1 ? "#ffffff" : "#d6e4ff",
+    // White and the hero's ember only — one accent, as everywhere else.
+    color: i % 3 === 0 ? "#f9b48c" : i % 3 === 1 ? "#ffffff" : "#ffe2d1",
   };
 });
 
@@ -53,14 +54,16 @@ export function SparkleBurst({ burst }: { burst: number }) {
 
   if (active === null) return null;
 
-  return (
+  // Portalled to <body>: the page scroller scales back while a dialog is
+  // open, and a fixed element inside it would be re-anchored to it.
+  return createPortal(
     <div
       key={active}
       aria-hidden="true"
       className="pointer-events-none fixed inset-0 z-[60] flex items-center justify-center"
     >
       {/* A soft flash at the centre. */}
-      <span className="sparkle-flash absolute size-40 rounded-full bg-[radial-gradient(circle,rgba(169,196,255,0.45)_0%,rgba(169,196,255,0)_70%)]" />
+      <span className="sparkle-flash absolute size-40 rounded-full bg-[radial-gradient(circle,rgba(249,180,140,0.45)_0%,rgba(249,180,140,0)_70%)]" />
       {PARTICLES.map((p, i) => (
         <svg
           key={i}
@@ -86,6 +89,7 @@ export function SparkleBurst({ burst }: { burst: number }) {
           />
         </svg>
       ))}
-    </div>
+    </div>,
+    document.body,
   );
 }

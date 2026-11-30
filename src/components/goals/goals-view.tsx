@@ -374,8 +374,12 @@ export function GoalsView() {
                       </Card>
                     )}
                   {activeFilter !== "done" &&
-                    visibleGroups.map((group) => (
-                      <div key={group.value} className="flex flex-col gap-3">
+                    visibleGroups.map((group, groupIndex) => (
+                      <div
+                        key={group.value}
+                        className="rise flex flex-col gap-3"
+                        style={{ "--i": groupIndex } as React.CSSProperties}
+                      >
                         <div className="flex items-baseline gap-2 px-1">
                           <h3 className="text-xs font-medium text-white/70">{group.label}</h3>
                           <span className="text-xs text-white/40">{group.hint}</span>
@@ -415,11 +419,11 @@ export function GoalsView() {
                           type="button"
                           onClick={() => setViewing(row.goal)}
                           aria-label={`View ${row.goal.label}`}
-                          className="-my-1 -ml-2 flex min-w-0 flex-1 items-center gap-3 rounded-2xl py-1 pl-2 text-left transition-colors hover:bg-white/4 active:bg-white/6"
+                          className="press [--press-to:0.98] -my-1 -ml-2 flex min-w-0 flex-1 items-center gap-3 rounded-2xl py-1 pl-2 text-left hover:bg-white/4 active:bg-white/6"
                         >
                         <span className="relative flex size-10 shrink-0 items-center justify-center rounded-full bg-white/8 text-white/80">
                           <GoalThumb goal={row.goal} className="size-10 rounded-full" iconClassName="size-4" />
-                          <span className="absolute -right-0.5 -bottom-0.5 flex size-4 items-center justify-center rounded-full bg-[#a9c4ff] text-[#0a1f52] ring-2 ring-[#141518]">
+                          <span className="absolute -right-0.5 -bottom-0.5 flex size-4 items-center justify-center rounded-full bg-[#f9b48c] text-[#3a1207] ring-2 ring-[#141518]">
                             <Check className="size-2.5" strokeWidth={3} />
                           </span>
                         </span>
@@ -511,12 +515,12 @@ export function GoalsView() {
 
 type GoalFilter = "all" | Exclude<GoalHorizon, "unknown"> | "done";
 
-/** Each horizon's label colours: green, amber, violet, then sky for next year. */
+/** Each horizon's label colours: green, amber, warm stone, then ember for next year. */
 const HORIZON_BADGE: Record<GoalHorizon, string> = {
   short: "bg-emerald-400/12 text-emerald-300/90",
   mid: "bg-amber-400/12 text-amber-200/90",
-  long: "bg-violet-400/15 text-violet-200/90",
-  "next-year": "bg-sky-400/12 text-sky-200/90",
+  long: "bg-stone-300/12 text-stone-200/90",
+  "next-year": "bg-orange-400/12 text-orange-200/90",
   unknown: "bg-white/8 text-white/55",
 };
 
@@ -573,7 +577,7 @@ function GoalLinks({ links }: { links: string[] }) {
           target="_blank"
           rel="noopener noreferrer"
           title={href}
-          className="flex h-7 max-w-[11rem] items-center gap-1.5 rounded-full bg-white/8 px-3 text-xs text-white/70 transition-colors hover:bg-white/12 hover:text-white active:scale-95"
+          className="press flex h-7 max-w-[11rem] items-center gap-1.5 rounded-full bg-white/8 px-3 text-xs text-white/70 hover:bg-white/12 hover:text-white"
         >
           <span className="truncate">{goalLinkLabel(href)}</span>
           <ExternalLink className="size-3 shrink-0 text-white/45" />
@@ -655,7 +659,7 @@ function CompletedGoalDialog({
             <div className="flex flex-col items-center gap-3 pt-2 text-center">
               <span
                 className={cn(
-                  "relative flex items-center justify-center text-[#b9d0ff]",
+                  "relative flex items-center justify-center text-[#ffc2a3]",
                   current.imageId
                     ? "aspect-square w-40 overflow-hidden rounded-3xl bg-white/8"
                     : "size-20 rounded-3xl bg-white/6",
@@ -663,7 +667,7 @@ function CompletedGoalDialog({
               >
                 <GoalThumb goal={current} className="size-full" iconClassName="size-9" />
               </span>
-              <span className="flex h-6 items-center gap-1.5 rounded-full bg-[#a9c4ff]/15 px-2.5 text-xs font-medium text-[#c7d8ff]">
+              <span className="flex h-6 items-center gap-1.5 rounded-full bg-[#f9b48c]/15 px-2.5 text-xs font-medium text-[#ffd0b8]">
                 <Check className="size-3" strokeWidth={3} />
                 Completed
               </span>
@@ -671,7 +675,7 @@ function CompletedGoalDialog({
 
             <DialogHeader className="items-center pr-0 text-center">
               <DialogTitle className="text-xl">{current.label}</DialogTitle>
-              <DialogDescription className="font-display text-3xl font-semibold tracking-tight text-white tabular-nums">
+              <DialogDescription className="text-3xl font-light tracking-[-0.03em] text-white tabular-nums">
                 {formatCurrency(completion?.amount ?? current.targetAmount)}
               </DialogDescription>
             </DialogHeader>
@@ -820,7 +824,7 @@ function PriceHistory({ goal }: { goal: Goal }) {
  * One active goal. A header with the icon tile, name, price and a deadline
  * chip; the progress as a large percentage with what's saved, over a
  * progress bar; and a "Got …" button — a quiet outline until savings cover
- * the goal, then solid pale blue with a periodic shine and bounce that
+ * the goal, then solid pale ember with a periodic shine and bounce that
  * invite the tap. The button is always available — a goal can
  * be a gift, or bought on a stretch.
  */
@@ -854,7 +858,7 @@ function GoalCard({
       <div className="flex items-center gap-3">
         <span
           className={cn(
-            "flex shrink-0 items-center justify-center overflow-hidden text-[#b9d0ff]",
+            "flex shrink-0 items-center justify-center overflow-hidden text-[#ffc2a3]",
             goal.imageId ? "size-12 rounded-2xl bg-white/8" : "size-10",
           )}
         >
@@ -897,8 +901,8 @@ function GoalCard({
         <div className="flex items-end justify-between gap-3">
           <p
             className={cn(
-              "font-display text-[2rem] leading-none font-semibold tracking-tight tabular-nums",
-              funded ? "text-[#d6e4ff]" : "text-white",
+              "text-[2rem] leading-none font-light tracking-[-0.03em] tabular-nums",
+              funded ? "text-[#ffe2d1]" : "text-white",
             )}
           >
             {percent}
@@ -908,18 +912,18 @@ function GoalCard({
             {funded ? "Ready to buy" : `${formatCurrency(goal.targetAmount - saved)} left`}
           </p>
         </div>
-        <ProgressBar value={progress} tone={funded ? "pale" : "blue"} />
+        <ProgressBar value={progress} tone={funded ? "pale" : "ember"} />
         {estimate && estimate.kind !== "ready" && <EstimateLine estimate={estimate} />}
       </div>
 
-      {/* Action: solid pale blue once affordable, a quiet outline until then. */}
+      {/* Action: solid pale ember once affordable, a quiet outline until then. */}
       <button
         type="button"
         onClick={onComplete}
         className={cn(
-          "relative flex h-12 w-full items-center justify-center gap-2.5 overflow-hidden rounded-full text-[15px] font-medium transition-[background-color,transform] duration-200 active:scale-[0.98]",
+          "press [--press-to:0.98] relative flex h-12 w-full items-center justify-center gap-2.5 overflow-hidden rounded-full text-[15px] font-medium",
           funded
-            ? "bg-[#dfe8ff] text-[#0a1f52] hover:bg-[#eaf0ff]"
+            ? "bg-[#ffe4d6] text-[#3a1207] hover:bg-[#fff1ea]"
             : "bg-transparent text-white/80 ring-1 ring-white/15 hover:bg-white/[0.04] hover:text-white",
         )}
       >
@@ -927,13 +931,13 @@ function GoalCard({
         {funded && (
           <span
             aria-hidden="true"
-            className="claim-shine pointer-events-none absolute inset-y-0 left-0 w-2/5 bg-linear-to-r from-transparent via-[#8fb0f5]/55 to-transparent"
+            className="claim-shine pointer-events-none absolute inset-y-0 left-0 w-2/5 bg-linear-to-r from-transparent via-[#f0915f]/55 to-transparent"
           />
         )}
         <span
           className={cn(
             "relative flex size-5 items-center justify-center rounded-full",
-            funded ? "claim-bounce bg-[#0a1f52] text-[#dfe8ff]" : "bg-white/10 text-white/80",
+            funded ? "claim-bounce bg-[#3a1207] text-[#ffe4d6]" : "bg-white/10 text-white/80",
           )}
         >
           <Check className="size-3" strokeWidth={3} />

@@ -38,7 +38,7 @@ export function AccountSheet({
               onClick={() => onSelect(account.id)}
               aria-pressed={isSelected}
               className={cn(
-                "flex min-w-0 items-center gap-3 rounded-full p-1.5 pr-4 text-left text-sm transition-colors active:scale-[0.98]",
+                "press [--press-to:0.98] flex min-w-0 items-center gap-3 rounded-full p-1.5 pr-4 text-left text-sm",
                 isSelected
                   ? "bg-black text-white"
                   : "bg-neutral-100 text-neutral-900 hover:bg-neutral-200/70",

@@ -19,7 +19,7 @@ export function getTargetState(spent: number, cap: number): TargetState {
 }
 
 /**
- * The progress bar and percentage for a target: the hero blue normally,
+ * The progress bar and percentage for a target: the hero ember normally,
  * amber when close, green when exactly reached and red once over.
  */
 export function TargetMeter({ state }: { state: TargetState }) {
@@ -30,7 +30,7 @@ export function TargetMeter({ state }: { state: TargetState }) {
         className="flex-1"
         value={percent / 100}
         minVisible={0.03}
-        tone={isOver ? "rose" : isReached ? "emerald" : isNear ? "amber" : "blue"}
+        tone={isOver ? "rose" : isReached ? "emerald" : isNear ? "amber" : "ember"}
       />
       <span
         className={cn(

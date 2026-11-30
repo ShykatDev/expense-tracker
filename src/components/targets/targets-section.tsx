@@ -205,7 +205,7 @@ export function TargetsSection() {
 
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm text-white/85">{row.label}</p>
-                    <p className="mt-0.5 font-display text-lg leading-tight font-semibold tabular-nums text-white">
+                    <p className="mt-0.5 font-display text-lg leading-tight font-medium tabular-nums text-white">
                       {formatCurrency(cap)}
                       <span className="ml-1 font-sans text-xs font-normal text-white/50">
                         / month{carriedFrom ? ` · since ${carriedFrom}` : ""}

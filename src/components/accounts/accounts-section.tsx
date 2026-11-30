@@ -170,7 +170,7 @@ export function AccountsSection() {
             type="button"
             onClick={() => setShowEmpty((prev) => !prev)}
             aria-expanded={showEmpty}
-            className="mx-4 mt-1 mb-1.5 self-start rounded-full px-3 py-1.5 text-xs text-white/55 transition-colors hover:bg-white/6 hover:text-white"
+            className="press mx-4 mt-1 mb-1.5 self-start rounded-full px-3 py-1.5 text-xs text-white/55 hover:bg-white/6 hover:text-white"
           >
             {showEmpty
               ? "Hide empty accounts"

@@ -1,82 +1,90 @@
 "use client";
 
-import { Plus, TrendingDown } from "lucide-react";
+import { ChevronRight, Plus } from "lucide-react";
 import * as React from "react";
 
 import { AppMark } from "@/components/brand/app-logo";
 import { SyncStatus } from "@/components/layout/sync-status";
 import { MonthPicker } from "@/components/dashboard/navbar";
+import { HeroBackdrop } from "@/components/layout/hero-backdrop";
 import { AnimatedNumber } from "@/components/ui/animated-number";
-import { formatCurrency } from "@/lib/transactions";
 import { cn } from "@/lib/utils";
 
-/** The deep navy gradient. It fades to black so the sheet reads as one surface. */
-const HERO_BACKGROUND =
-  "radial-gradient(75% 55% at 88% 30%, rgba(59,130,246,0.24) 0%, rgba(59,130,246,0) 70%), radial-gradient(60% 45% at 0% 0%, rgba(96,165,250,0.10) 0%, rgba(96,165,250,0) 70%), linear-gradient(180deg, #0a1f52 0%, #08183d 34%, #050e24 66%, #020409 100%)";
-
 /**
- * The hero: the minimal Pulse mark on the left, an optional month picker and the
- * page's primary action on the right, and the headline figure centred.
+ * The hero: its own rounded card, inset from the screen edge, over the
+ * moving ember silk (`HeroBackdrop`). The header row (mark, optional
+ * greeting, month picker and the page's primary action) stays visible when
+ * the sheet is open; the body below it fades as the sheet rises.
+ *
+ * `value` is the headline figure; `body` replaces label + value entirely
+ * (the dashboard's swipeable pages). `children` sit under the body.
  */
 export function AppHero({
   label,
   value,
   action,
   showMonthPicker = false,
+  eyebrow,
+  title,
+  body,
   children,
 }: {
   /** Small caption above the headline figure, e.g. "Total Savings". */
-  label: string;
+  label?: string;
   /** The headline figure. */
-  value: React.ReactNode;
+  value?: React.ReactNode;
   /** The round "+" on the right. Omit to hide it. */
   action?: { label: string; onClick: () => void };
   showMonthPicker?: boolean;
-  /** Supporting content under the figure. */
+  /** Small line above `title` beside the mark, e.g. "Good evening". */
+  eyebrow?: string;
+  /** Beside the mark, e.g. "Your November". */
+  title?: string;
+  /** Replaces label + value. */
+  body?: React.ReactNode;
+  /** Supporting content under the body. */
   children?: React.ReactNode;
 }) {
   return (
     <section
+      data-hero-root
       // Top padding = the status-bar inset plus a gap, so the header clears
       // the soft blur iOS draws just below the status bar in standalone mode.
-      className="relative isolate overflow-hidden px-5 pt-[calc(env(safe-area-inset-top)+1.25rem)] pb-20 sm:px-8"
-      style={{ background: HERO_BACKGROUND }}
+      className="hero-ground relative isolate mx-1.5 mt-1.5 overflow-hidden rounded-[2.3rem] rounded-b-[1.9rem] px-3 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-1.5 shadow-[inset_0_0_0_1px_rgba(255,200,170,0.10)]"
     >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-white/20 to-transparent"
-      />
+      <HeroBackdrop />
 
-      <header
-        data-hero-header
-        className="relative z-10 flex items-center justify-between gap-3"
-      >
-        <div
-          className="flex size-12 items-center justify-center"
-          role="img"
-          aria-label="Pulse"
-        >
-          <AppMark className="size-7 text-white" />
+      <header data-hero-header className="relative z-10 flex items-center gap-2.5 px-2">
+        <div className="flex min-w-0 flex-1 items-center gap-2.5">
+          <div
+            className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white/10 ring-1 ring-white/14"
+            role="img"
+            aria-label="Pulse"
+          >
+            <AppMark className="size-6 text-white" />
+          </div>
+          {(eyebrow || title) && (
+            <div className="min-w-0">
+              {eyebrow && <p className="truncate text-[11px] text-white/60">{eyebrow}</p>}
+              {title && <p className="truncate text-[15px] font-medium text-white">{title}</p>}
+            </div>
+          )}
+          {/* Offline / waiting-to-sync note; renders nothing when all synced. */}
+          <SyncStatus />
         </div>
 
-        {/* Offline / waiting-to-sync note; renders nothing when all synced. */}
-        <SyncStatus className="mr-auto" />
-
-        {/* The month picker and "+" are 48px, the same as the bottom nav's
-            tabs, and each reaches 4px further (::after) so near-misses
-            count; the extra areas just meet in the 8px gap between them. */}
-        <div className="flex items-center gap-2">
-          {showMonthPicker && (
-            <MonthPicker className="relative h-12 min-w-0 bg-white/12 px-5 text-sm after:absolute after:-inset-1 text-white/85 ring-1 ring-white/15 hover:bg-white/20 [&_svg]:size-4 [&_svg]:text-white/60" />
-          )}
+        {/* The month picker and "+" are 44px, and each reaches 4px further
+            (::after) so near-misses count. */}
+        <div className="flex shrink-0 items-center gap-2">
+          {showMonthPicker && <MonthPicker compact className="relative after:absolute after:-inset-1" />}
           {action && (
             <button
               type="button"
               aria-label={action.label}
               onClick={action.onClick}
-              className="relative flex size-12 shrink-0 items-center justify-center rounded-full bg-white/12 text-white ring-1 ring-white/15 transition-[transform,background-color] duration-200 after:absolute after:-inset-1 hover:bg-white/20 active:scale-90"
+              className="press press-icon relative flex size-11 shrink-0 items-center justify-center rounded-full bg-white/10 text-white ring-1 ring-white/14 after:absolute after:-inset-1 hover:bg-white/16"
             >
-              <Plus className="size-[1.35rem]" strokeWidth={1.75} />
+              <Plus className="size-[1.3rem]" strokeWidth={1.75} />
             </button>
           )}
         </div>
@@ -84,15 +92,45 @@ export function AppHero({
 
       <div
         data-hero-content
-        className="relative flex flex-col items-center pt-12 text-center [@media(max-height:760px)]:pt-6"
+        className="relative flex flex-col items-center pt-8 text-center [@media(max-height:760px)]:pt-5"
       >
-        <p className="text-sm font-semibold text-white/90">{label}</p>
-        <div className="mt-1 font-display text-[3.25rem] leading-tight font-bold tracking-tight tabular-nums text-white">
-          {value}
-        </div>
+        {body ?? (
+          <>
+            {label && <p className="text-[13px] text-white/70">{label}</p>}
+            <HeroFigure className="mt-1">{value}</HeroFigure>
+          </>
+        )}
         {children}
       </div>
     </section>
+  );
+}
+
+/**
+ * A headline figure: thin, large, white fading to peach. Wraps any value;
+ * `HeroAmount` adds the quieter currency sign.
+ */
+export function HeroFigure({
+  className,
+  children,
+}: {
+  className?: string;
+  children: React.ReactNode;
+}) {
+  const isAmount = React.isValidElement(children) && children.type === HeroAmount;
+  // A deficit fades to rose instead of peach, so it reads at a glance.
+  const negative =
+    isAmount && ((children as React.ReactElement<{ value: number }>).props.value ?? 0) < 0;
+  return (
+    <div
+      className={cn(
+        "hero-figure text-[3.4rem] text-white [@media(max-height:700px)]:text-[2.9rem]",
+        negative && "hero-figure-negative",
+        className,
+      )}
+    >
+      {isAmount ? children : <span>{children}</span>}
+    </div>
   );
 }
 
@@ -123,9 +161,9 @@ export function SheetSection({
       ) : (
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="text-sm font-semibold text-white">{title}</h2>
+            <h2 className="text-[15px] font-medium text-white">{title}</h2>
             {subtitle && (
-              <p className="mt-0.5 text-xs text-white/50">{subtitle}</p>
+              <p className="mt-0.5 text-xs text-pretty text-white/45">{subtitle}</p>
             )}
           </div>
           {action}
@@ -244,7 +282,7 @@ export function RowIconButton({
     <button
       type="button"
       className={cn(
-        "flex size-8 shrink-0 items-center justify-center rounded-full text-white/50 transition-colors hover:bg-white/10 hover:text-white active:scale-90 [&_svg]:size-3.5",
+        "press press-icon flex size-8 shrink-0 items-center justify-center rounded-full text-white/50 hover:bg-white/10 hover:text-white [&_svg]:size-3.5",
         className,
       )}
       {...props}
@@ -261,7 +299,7 @@ export function SheetButton({
     <button
       type="button"
       className={cn(
-        "flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-white/10 px-4 text-xs text-white/80 transition-colors hover:bg-white/15 active:scale-95 [&_svg]:size-3.5",
+        "press flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-white/10 px-4 text-xs text-white/80 hover:bg-white/15 [&_svg]:size-3.5",
         className,
       )}
       {...props}
@@ -270,26 +308,42 @@ export function SheetButton({
 }
 
 /**
- * A hero money figure that counts to its value and makes a negative amount
- * unmistakable: it turns a soft red and gains a small "down" badge, so a
- * deficit never reads like an ordinary balance at a glance.
+ * A hero money figure that counts to its value, with a quieter currency sign.
+ * A negative amount gets a "−" and (through `HeroFigure`) a rose tint.
  */
 export function HeroAmount({ value }: { value: number }) {
   const negative = value < 0;
   return (
-    <span className="inline-flex items-center justify-center gap-2.5">
-      {negative && (
-        <span
-          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-rose-500/15 text-rose-300 ring-1 ring-rose-400/25 animate-in fade-in zoom-in-75 duration-300"
-          aria-hidden="true"
-        >
-          <TrendingDown className="size-[1.1rem]" strokeWidth={2.2} />
-        </span>
-      )}
-      <span className={cn("transition-colors duration-500", negative && "text-rose-200")}>
-        <AnimatedNumber value={value} format={formatCurrency} />
+    <>
+      <span className="hero-figure-sign">{negative ? "−৳" : "৳"}</span>
+      <span>
+        <AnimatedNumber value={Math.abs(value)} />
       </span>
       {negative && <span className="sr-only">(deficit)</span>}
-    </span>
+    </>
+  );
+}
+
+/**
+ * A section's action on Home ("Manage", "View all"): a small glass pill in
+ * ember with a chevron.
+ */
+export function SheetLink({
+  className,
+  children,
+  ...props
+}: React.ComponentProps<"button">) {
+  return (
+    <button
+      type="button"
+      className={cn(
+        "press flex h-8 shrink-0 items-center gap-1 rounded-full bg-[#d9531a]/10 pr-2 pl-3 text-xs text-[#ffd0b8] ring-1 ring-[#f0956a]/22 ring-inset hover:bg-[#d9531a]/16",
+        className,
+      )}
+      {...props}
+    >
+      {children}
+      <ChevronRight className="size-3.5 text-[#f9b48c]" strokeWidth={2} />
+    </button>
   );
 }

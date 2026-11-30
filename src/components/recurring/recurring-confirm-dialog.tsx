@@ -87,7 +87,7 @@ export function RecurringConfirmDialog({
                 value={amount}
                 onChange={setAmount}
                 onSubmit={handleConfirm}
-                className="text-5xl font-semibold"
+                className="text-5xl font-light"
               />
               <p className="text-xs text-white/50">
                 usually {formatCurrency(occurrence.amount)}

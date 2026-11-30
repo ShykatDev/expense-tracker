@@ -64,7 +64,14 @@ export function MonthNavProvider({ children }: { children: React.ReactNode }) {
  * over a 3×4 grid of months. Any past month is one tap away, future months
  * are disabled, and "This month" jumps straight back.
  */
-export function MonthPicker({ className }: { className?: string }) {
+export function MonthPicker({
+  className,
+  compact = false,
+}: {
+  className?: string;
+  /** Icon only, a round glass button (the hero's header row). */
+  compact?: boolean;
+}) {
   const monthNav = React.useContext(MonthNavContext);
   const [open, setOpen] = React.useState(false);
 
@@ -95,13 +102,18 @@ export function MonthPicker({ className }: { className?: string }) {
     >
       <PopoverTrigger
         className={cn(
-          "flex h-8 min-w-28 items-center justify-center gap-1.5 rounded-full bg-white/10 px-3 text-sm font-medium tabular-nums transition-colors hover:bg-white/15",
+          compact
+            ? "press press-icon flex size-11 items-center justify-center rounded-full bg-white/10 text-white ring-1 ring-white/14 hover:bg-white/16"
+            : "flex h-8 min-w-28 items-center justify-center gap-1.5 rounded-full bg-white/10 px-3 text-sm tabular-nums transition-colors hover:bg-white/15",
           className,
         )}
-        aria-label="Choose month"
+        aria-label={compact ? `Choose month, ${monthNav.monthLabel}` : "Choose month"}
       >
-        <CalendarDays className="size-3.5 shrink-0 text-muted-foreground" />
-        <span className="truncate">{monthNav.monthLabel}</span>
+        <CalendarDays
+          className={cn("shrink-0", compact ? "size-[1.15rem]" : "size-3.5 text-muted-foreground")}
+          strokeWidth={compact ? 1.75 : 2}
+        />
+        {!compact && <span className="truncate">{monthNav.monthLabel}</span>}
       </PopoverTrigger>
 
       <PopoverContent align="end" className="w-72 p-4">
@@ -111,11 +123,11 @@ export function MonthPicker({ className }: { className?: string }) {
             type="button"
             onClick={() => setViewYear((year) => year - 1)}
             aria-label="Previous year"
-            className="flex size-9 items-center justify-center rounded-full bg-white/6 text-white/70 transition-colors hover:bg-white/12 hover:text-white"
+            className="press press-icon flex size-9 items-center justify-center rounded-full bg-white/6 text-white/70 hover:bg-white/12 hover:text-white"
           >
             <ChevronLeft className="size-4" />
           </button>
-          <span className="text-base font-semibold tabular-nums text-white">
+          <span className="text-base font-medium tabular-nums text-white">
             {viewYear}
           </span>
           <button
@@ -123,7 +135,7 @@ export function MonthPicker({ className }: { className?: string }) {
             onClick={() => setViewYear((year) => year + 1)}
             disabled={viewYear >= now.getFullYear()}
             aria-label="Next year"
-            className="flex size-9 items-center justify-center rounded-full bg-white/6 text-white/70 transition-colors hover:bg-white/12 hover:text-white disabled:pointer-events-none disabled:opacity-25"
+            className="press press-icon flex size-9 items-center justify-center rounded-full bg-white/6 text-white/70 hover:bg-white/12 hover:text-white disabled:pointer-events-none disabled:opacity-25"
           >
             <ChevronRight className="size-4" />
           </button>
@@ -149,7 +161,7 @@ export function MonthPicker({ className }: { className?: string }) {
                 className={cn(
                   "relative flex h-11 items-center justify-center rounded-2xl text-sm transition-colors disabled:pointer-events-none disabled:text-white/20",
                   isSelected
-                    ? "bg-white font-semibold text-black"
+                    ? "bg-white font-medium text-black"
                     : "text-white/75 hover:bg-white/8 hover:text-white",
                 )}
               >
@@ -168,7 +180,7 @@ export function MonthPicker({ className }: { className?: string }) {
             monthNav.goToMonth(0);
             setOpen(false);
           }}
-          className="mt-3 h-10 w-full rounded-full bg-white/6 text-xs text-white/70 transition-colors hover:bg-white/12 hover:text-white"
+          className="press mt-3 h-10 w-full rounded-full bg-white/6 text-xs text-white/70 hover:bg-white/12 hover:text-white"
         >
           This month
         </button>

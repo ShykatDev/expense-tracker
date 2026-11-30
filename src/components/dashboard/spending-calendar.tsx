@@ -86,20 +86,19 @@ function useLongPress(onLongPress: (day: number) => void) {
   });
 }
 
-const WEEKDAYS = ["S", "M", "T", "W", "T", "F", "S"];
 
 /**
- * Sequential navy → blue steps, taken from the hero and accent gradients so
- * the heaviest days glow the same blue as the rest of the sheet. Index 0 is
+ * Sequential rust → ember steps, taken from the hero and accent gradients so
+ * the heaviest days glow the same ember as the rest of the sheet. Index 0 is
  * a day with nothing spent.
  */
 const SHADES = [
   { bg: "rgba(255,255,255,0.04)", text: "rgba(255,255,255,0.45)" },
-  { bg: "#0f2a63", text: "rgba(255,255,255,0.75)" },
-  { bg: "#173a82", text: "rgba(255,255,255,0.85)" },
-  { bg: "#2a55b0", text: "#ffffff" },
-  { bg: "#4b7ad6", text: "#ffffff" },
-  { bg: "#7fa3ec", text: "#0a1f52" },
+  { bg: "#2e140b", text: "rgba(255,255,255,0.75)" },
+  { bg: "#4a1e0e", text: "rgba(255,255,255,0.85)" },
+  { bg: "#7a3015", text: "#ffffff" },
+  { bg: "#b8491c", text: "#ffffff" },
+  { bg: "#e0703f", text: "#3a1207" },
 ];
 
 /**
@@ -194,6 +193,10 @@ export function SpendingCalendar({
   const isCurrentMonth = now.getFullYear() === year && now.getMonth() === month;
   const today = isCurrentMonth ? now.getDate() : null;
 
+  const monthLong = monthAnchor.toLocaleDateString("en-US", { month: "long" });
+  const monthShort = monthAnchor.toLocaleDateString("en-US", { month: "short" });
+  const previousMonthDays = new Date(year, month, 0).getDate();
+
   const dayLabel = (day: number) =>
     new Date(year, month, day).toLocaleDateString("en-GB", {
       weekday: "short",
@@ -202,37 +205,30 @@ export function SpendingCalendar({
     });
 
   return (
-    <SheetSection
-      title="Spending calendar"
-      subtitle={
-        total > 0 ? `${formatCurrency(total)} spent this month` : "Nothing spent this month yet"
-      }
-      action={
-        <div aria-hidden="true" className="flex shrink-0 items-center gap-1 text-[10px] text-white/40">
-          Less
-          {SHADES.map((shade) => (
-            <span
-              key={shade.bg}
-              className="size-2.5 rounded-[3px]"
-              style={{ backgroundColor: shade.bg }}
-            />
-          ))}
-          More
-        </div>
-      }
-    >
-      <div className="flex flex-col gap-3 rounded-3xl bg-white/6 p-4">
-        <div className="grid grid-cols-7 gap-1.5 text-center text-[10px] font-medium text-white/40">
-          {WEEKDAYS.map((label, index) => (
-            <span key={index} aria-hidden="true">
-              {label}
-            </span>
-          ))}
+    <SheetSection title="Spends" subtitle="Brighter days, bigger spending">
+      <div className="glass-card flex flex-col gap-3 p-4">
+        <div className="flex items-baseline justify-between gap-3">
+          <h3 className="text-[15px] font-medium text-white">{monthLong}</h3>
+          {peak && (
+            <button
+              type="button"
+              onClick={() => openDay(peak.day)}
+              className="press truncate text-[11px] text-white/50 hover:text-white/70"
+            >
+              Most on {peak.day} {monthShort} · {formatCurrency(peak.total)}
+            </button>
+          )}
         </div>
 
         <div className="grid grid-cols-7 gap-1.5">
           {Array.from({ length: leading }, (_, i) => (
-            <span key={`pad-${i}`} aria-hidden="true" />
+            <span
+              key={`pad-${i}`}
+              aria-hidden="true"
+              className="flex aspect-square items-center justify-center rounded-xl text-[11px] tabular-nums text-white/20"
+            >
+              {previousMonthDays - leading + i + 1}
+            </span>
           ))}
           {days.map((cell) => {
             const shade = SHADES[shadeIndex(cell.total, max)];
@@ -253,7 +249,7 @@ export function SpendingCalendar({
                   openDay(cell.day);
                 }}
                 className={cn(
-                  "flex aspect-square items-center justify-center rounded-xl text-[11px] font-medium tabular-nums ring-inset transition-[box-shadow,transform] duration-150 select-none [-webkit-touch-callout:none] active:scale-90",
+                  "flex aspect-square items-center justify-center rounded-xl text-[11px] tabular-nums ring-inset transition-[box-shadow,transform] duration-150 select-none [-webkit-touch-callout:none] active:scale-90",
                   isSelected
                     ? "ring-2 ring-white"
                     : cell.day === today
@@ -269,32 +265,7 @@ export function SpendingCalendar({
           })}
         </div>
 
-        <p className="pt-1 text-center text-xs text-white/50">
-          Tap a day for its entries · hold to add one
-        </p>
       </div>
-
-      {peak && (
-        <div className="grid grid-cols-2 gap-2">
-          <div className="rounded-3xl bg-white/6 px-4 py-3">
-            <p className="text-[11px] text-white/50">Month total</p>
-            <p className="mt-1 text-sm font-medium tabular-nums text-white">
-              {formatCurrency(total)}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => openDay(peak.day)}
-            className="rounded-3xl bg-white/6 px-4 py-3 text-left transition-colors hover:bg-white/10"
-          >
-            <p className="text-[11px] text-white/50">Most expensive day</p>
-            <p className="mt-1 truncate text-sm font-medium tabular-nums text-white">
-              {formatCurrency(peak.total)}
-              <span className="font-normal text-white/50"> · {dayLabel(peak.day)}</span>
-            </p>
-          </button>
-        </div>
-      )}
 
       <DaySheet
         date={selectedDay ? new Date(year, month, selectedDay.day) : null}

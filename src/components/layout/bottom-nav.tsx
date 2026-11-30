@@ -75,7 +75,7 @@ export function BottomNav() {
     >
       <div className="relative">
       {/*
-        A very soft blue glow behind the pill, in the hero's blue. It is a
+        A very soft ember glow behind the pill, in the hero's ember. It is a
         radial gradient rather than a blur filter, so it costs nothing on
         mobile, and a sibling of the pill rather than its parent, so the
         pill's backdrop blur still reaches the page (and diffuses the glow).
@@ -85,7 +85,7 @@ export function BottomNav() {
         className="pointer-events-none absolute -inset-x-10 -inset-y-6"
         style={{
           background:
-            "radial-gradient(50% 50% at 50% 55%, rgba(59,130,246,0.16) 0%, rgba(59,130,246,0.06) 45%, rgba(59,130,246,0) 75%)",
+            "radial-gradient(50% 50% at 50% 55%, rgba(217,83,26,0.16) 0%, rgba(217,83,26,0.06) 45%, rgba(217,83,26,0) 75%)",
         }}
       />
       <ul
@@ -93,12 +93,12 @@ export function BottomNav() {
         {...scrubHandlers}
         // touch-none: a sideways swipe drives the highlight instead of
         // scrolling or triggering the browser's back gesture.
-        className="pointer-events-auto relative flex touch-none items-center select-none rounded-full bg-[#1a1b20]/40 p-1.5 shadow-[0_16px_40px_-12px_rgba(0,0,0,0.85),inset_0_1px_0_0_rgba(169,196,255,0.2)] ring-1 ring-[#a9c4ff]/15 backdrop-blur-xl backdrop-saturate-[1.8]"
+        className="pointer-events-auto relative flex touch-none items-center select-none rounded-full bg-[#1a1b20]/40 p-1.5 shadow-[0_16px_40px_-12px_rgba(0,0,0,0.85),inset_0_1px_0_0_rgba(255,210,180,0.14)] ring-1 ring-[#ffbe96]/12 backdrop-blur-xl backdrop-saturate-[1.8]"
         style={{
           gap: GAP,
-          // A faint blue wash, brightest along the top edge.
+          // A faint ember wash, brightest along the top edge.
           backgroundImage:
-            "linear-gradient(180deg, rgba(75,122,214,0.16) 0%, rgba(75,122,214,0.04) 60%, rgba(75,122,214,0.02) 100%)",
+            "linear-gradient(180deg, rgba(217,83,26,0.12) 0%, rgba(217,83,26,0.03) 60%, rgba(217,83,26,0.02) 100%)",
           WebkitBackdropFilter: "blur(24px) saturate(1.8)",
           // Its own compositing layer, so iOS keeps the fixed bar pinned while
           // the page scrolls. It lives on the pill, not the <nav>: a transform
@@ -127,7 +127,9 @@ export function BottomNav() {
               // Re-keyed on every move so the squish replays each time (not
               // mid-swipe, where it would replay on every slot crossed).
               key={scrubOffset === null ? shownIndex : "scrub"}
-              className="nav-blob block size-full rounded-full bg-white/[0.13] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.14),0_4px_14px_-4px_rgba(0,0,0,0.6)] ring-1 ring-white/10"
+              // Ember glass: lit from the top, a hairline ember edge and a
+              // soft ember shadow.
+              className="nav-blob block size-full rounded-full bg-[radial-gradient(90%_90%_at_50%_0%,rgba(255,150,90,0.38),rgba(217,83,26,0.12)_65%),linear-gradient(rgba(46,18,9,0.75),rgba(46,18,9,0.75))] shadow-[inset_0_1px_0_rgba(255,225,205,0.4),inset_0_0_0_1px_rgba(255,150,90,0.32),0_8px_18px_-8px_rgba(217,83,26,0.7)]"
             />
           </li>
         )}
@@ -148,7 +150,7 @@ export function BottomNav() {
                   // ::after widens the hit area: up and down past the pill's
                   // padding, and sideways across half the gap to each neighbour.
                   "relative flex items-center justify-center rounded-full transition-[color,transform] after:absolute after:-inset-x-0.5 after:-inset-y-2.5 duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-90",
-                  isActive ? "text-white" : "text-white/50 hover:text-white/80",
+                  isActive ? "text-[#ffe9dc]" : "text-white/50 hover:text-white/80",
                 )}
                 style={{ width: SLOT, height: SLOT }}
               >

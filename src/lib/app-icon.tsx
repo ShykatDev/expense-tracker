@@ -31,7 +31,7 @@ export function AppIconMark({
         borderRadius: fullBleed ? 0 : "23%",
         overflow: "hidden",
         backgroundImage:
-          "radial-gradient(circle at 78% 28%, rgba(59,130,246,0.55) 0%, rgba(59,130,246,0) 47%), linear-gradient(180deg, #14398a 0%, #0a1f4f 55%, #040915 100%)",
+          "radial-gradient(circle at 78% 28%, rgba(232,96,42,0.55) 0%, rgba(232,96,42,0) 47%), linear-gradient(180deg, #a8361a 0%, #5a1a0a 55%, #0b0403 100%)",
       }}
     >
       <svg
@@ -44,13 +44,13 @@ export function AppIconMark({
         <g transform={`translate(${offset} ${offset}) scale(${scale})`}>
           <path
             d={PULSE_PATH}
-            stroke="#c9dbff"
+            stroke="#ffd6c2"
             strokeOpacity="0.9"
             strokeWidth="5"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
-          <circle cx="50" cy="22" r="5.5" fill="#0a1f4f" stroke="#e1ebff" strokeWidth="3" />
+          <circle cx="50" cy="22" r="5.5" fill="#5a1a0a" stroke="#ffe8dc" strokeWidth="3" />
         </g>
       </svg>
     </div>

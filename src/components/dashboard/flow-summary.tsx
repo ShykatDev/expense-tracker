@@ -89,7 +89,7 @@ function FlowTile({
       </div>
       <p
         className={cn(
-          "truncate text-base font-semibold tracking-tight tabular-nums sm:text-lg",
+          "truncate text-base font-medium tracking-tight tabular-nums sm:text-lg",
           tone === "positive"
             ? "text-emerald-400"
             : tone === "negative"

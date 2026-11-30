@@ -32,7 +32,7 @@ const MAX_LABEL_LENGTH = 40;
 const MAX_LINKS = 5;
 /** The icon / date / links tabs. */
 const CHIP_CLASS =
-  "flex h-10 min-w-0 items-center justify-center gap-1.5 rounded-full px-2.5 text-sm transition-colors active:scale-95";
+  "press flex h-10 min-w-0 items-center justify-center gap-1.5 rounded-full px-2.5 text-sm";
 /** Below this much free space the storage line turns amber. */
 const LOW_STORAGE_BYTES = 20 * 1024 * 1024;
 
@@ -256,10 +256,10 @@ export function GoalDialog({
                   disabled={processingImage}
                   aria-label={imageUrl ? "Change photo" : "Add a photo"}
                   className={cn(
-                    "flex size-16 items-center justify-center overflow-hidden rounded-2xl transition-transform active:scale-95 disabled:opacity-60",
+                    "press flex size-16 items-center justify-center overflow-hidden rounded-2xl disabled:opacity-60",
                     imageUrl
                       ? "bg-white/8"
-                      : "border border-dashed border-white/20 bg-white/4 text-[#b9d0ff] hover:bg-white/8",
+                      : "border border-dashed border-white/20 bg-white/4 text-[#ffc2a3] hover:bg-white/8",
                   )}
                 >
                   {imageUrl ? (
@@ -274,7 +274,7 @@ export function GoalDialog({
                     type="button"
                     onClick={() => setImage(null)}
                     aria-label="Remove photo"
-                    className="absolute -top-1.5 -right-1.5 flex size-6 items-center justify-center rounded-full bg-white text-black shadow ring-2 ring-[#141518] active:scale-90"
+                    className="press press-icon absolute -top-1.5 -right-1.5 flex size-6 items-center justify-center rounded-full bg-white text-black shadow ring-2 ring-[#141518]"
                   >
                     <X className="size-3.5" strokeWidth={2.5} />
                   </button>
@@ -344,7 +344,7 @@ export function GoalDialog({
               onChange={setAmount}
               onSubmit={handleSubmit}
               label="Target price"
-              className="text-5xl font-semibold"
+              className="text-5xl font-light"
             />
             <p className="text-xs text-white/50">target price</p>
             {(priceChanged || earlierPrices.length > 0) && (
@@ -415,7 +415,7 @@ export function GoalDialog({
                   type="button"
                   onClick={() => setTargetDate("")}
                   aria-label="Remove target date"
-                  className="relative z-10 -mr-1.5 flex size-6 shrink-0 items-center justify-center rounded-full text-white/60 hover:bg-white/10 hover:text-white"
+                  className="press press-icon relative z-10 -mr-1.5 flex size-6 shrink-0 items-center justify-center rounded-full text-white/60 hover:bg-white/10 hover:text-white"
                 >
                   <X className="size-3.5" />
                 </button>
@@ -486,7 +486,7 @@ export function GoalDialog({
                       type="button"
                       onClick={() => setLinks((prev) => prev.filter((_, i) => i !== index))}
                       aria-label={`Remove link ${index + 1}`}
-                      className="flex size-8 shrink-0 items-center justify-center rounded-full text-white/50 transition-colors hover:bg-white/8 hover:text-white"
+                      className="press press-icon flex size-8 shrink-0 items-center justify-center rounded-full text-white/50 hover:bg-white/8 hover:text-white"
                     >
                       <X className="size-4" />
                     </button>
@@ -497,7 +497,7 @@ export function GoalDialog({
                 <button
                   type="button"
                   onClick={() => setLinks((prev) => [...prev, ""])}
-                  className="flex h-10 items-center justify-center gap-1.5 rounded-full text-sm text-white/60 transition-colors hover:bg-white/6 hover:text-white"
+                  className="press flex h-10 items-center justify-center gap-1.5 rounded-full text-sm text-white/60 hover:bg-white/6 hover:text-white"
                 >
                   <Plus className="size-4" />
                   Add another link
@@ -506,7 +506,7 @@ export function GoalDialog({
               <button
                 type="button"
                 onClick={() => setPanel("keypad")}
-                className="h-10 rounded-full bg-white/10 text-sm text-white/80 transition-colors hover:bg-white/15"
+                className="press h-10 rounded-full bg-white/10 text-sm text-white/80 hover:bg-white/15"
               >
                 Done
               </button>

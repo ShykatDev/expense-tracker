@@ -105,7 +105,7 @@ export function TargetDialog({
               onChange={setAmount}
               onSubmit={handleSubmit}
               label="Monthly target"
-              className="text-5xl font-semibold"
+              className="text-5xl font-light"
             />
             <p className="text-xs text-white/50">
               per month, from {monthName} onward
@@ -118,7 +118,7 @@ export function TargetDialog({
             onClick={() => setPicking((prev) => !prev)}
             aria-expanded={picking}
             aria-label={selectedCategory ? `Category: ${selectedCategory.label}. Change` : "Choose a category"}
-            className="mx-auto flex items-center gap-1.5 transition-transform active:scale-95"
+            className="press mx-auto flex items-center gap-1.5"
           >
             <span
               className={cn(
@@ -163,7 +163,7 @@ export function TargetDialog({
                         setPicking(false);
                       }}
                       className={cn(
-                        "flex min-w-0 items-center gap-2.5 rounded-full p-1.5 pr-4 text-left text-sm lowercase transition-colors active:scale-[0.98]",
+                        "press [--press-to:0.98] flex min-w-0 items-center gap-2.5 rounded-full p-1.5 pr-4 text-left text-sm lowercase",
                         selected
                           ? "bg-white text-black"
                           : "bg-white/6 text-white/80 hover:bg-white/10",

@@ -261,7 +261,7 @@ export function RecurringRuleDialog({
                       aria-pressed={selected}
                       onClick={() => pickCategory(option.label)}
                       className={cn(
-                        "flex min-w-0 items-center gap-2 rounded-full p-1 pr-3 text-left text-sm transition-colors active:scale-[0.98]",
+                        "press [--press-to:0.98] flex min-w-0 items-center gap-2 rounded-full p-1 pr-3 text-left text-sm",
                         selected ? "bg-white text-black" : "bg-white/6 text-white/85 hover:bg-white/10",
                       )}
                     >
@@ -299,7 +299,7 @@ export function RecurringRuleDialog({
                   type="submit"
                   disabled={!customCategory.trim()}
                   aria-label="Use this name"
-                  className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white text-black transition-opacity disabled:opacity-30"
+                  className="press press-icon flex size-10 shrink-0 items-center justify-center rounded-full bg-white text-black disabled:opacity-30"
                 >
                   <Check className="size-4" />
                 </button>
@@ -314,7 +314,7 @@ export function RecurringRuleDialog({
                 <button
                   type="button"
                   onClick={() => setStep("what")}
-                  className="flex h-8 items-center gap-1.5 rounded-full bg-white/8 pr-3 pl-1 text-xs text-white/80 transition-colors hover:bg-white/12"
+                  className="press flex h-8 items-center gap-1.5 rounded-full bg-white/8 pr-3 pl-1 text-xs text-white/80 hover:bg-white/12"
                 >
                   <span className="flex size-6 items-center justify-center rounded-full bg-white text-black">
                     {React.createElement(categoryIcon, { className: "size-3.5" })}
@@ -327,7 +327,7 @@ export function RecurringRuleDialog({
                   onChange={setAmount}
                   onSubmit={goNext}
                   autoFocus
-                  className="text-5xl font-semibold"
+                  className="text-5xl font-light"
                 />
               </div>
             </>
@@ -420,7 +420,7 @@ export function RecurringRuleDialog({
               </section>
 
               {/* Everything in one sentence, so the user can check it. */}
-              <div className="flex items-center gap-3 rounded-2xl bg-[#a9c4ff]/10 px-4 py-3 ring-1 ring-[#a9c4ff]/20">
+              <div className="flex items-center gap-3 rounded-2xl bg-[#f9b48c]/10 px-4 py-3 ring-1 ring-[#f9b48c]/20">
                 <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white text-black">
                   {React.createElement(categoryIcon, { className: "size-4" })}
                 </span>
