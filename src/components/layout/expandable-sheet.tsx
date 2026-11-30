@@ -6,11 +6,12 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * The least room the collapsed sheet keeps for its preview: the chart's
- * header, plot and labels plus the floating bottom nav. The swipe hint can
- * tuck behind the nav on short screens.
+ * The least room the collapsed sheet keeps for its preview: the first card
+ * and the swipe hint (the floating nav may cover the hint). On short
+ * screens (a phone browser with its toolbars) the hero goes compact
+ * instead (see .hero-compact-hide), so the two still don't overlap.
  */
-const MIN_PEEK = 340;
+const MIN_PEEK = 260;
 /** Space between the hero's header row and the top of the open sheet. */
 const HEADER_GAP = 16;
 /**

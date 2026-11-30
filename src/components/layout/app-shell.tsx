@@ -125,7 +125,7 @@ export function HeroFigure({
   // sign; the message under it carries the good / bad colour.
   const isAmount = React.isValidElement(children) && children.type === HeroAmount;
   return (
-    <div className={cn("hero-figure text-[3.4rem] text-white [@media(max-height:700px)]:text-[2.9rem]", className)}>
+    <div className={cn("hero-figure hero-headline text-[3.4rem] text-white [@media(max-height:700px)]:text-[2.9rem]", className)}>
       {isAmount ? children : <span>{children}</span>}
     </div>
   );

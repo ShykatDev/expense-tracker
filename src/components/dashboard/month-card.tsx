@@ -34,7 +34,7 @@ export function MonthCard({ plan, monthAnchor }: { plan: MonthPlan; monthAnchor:
         <Stat label="Spent" dot="bg-rose-300" value={plan.expense} />
       </dl>
 
-      <div className="mt-3.5 flex h-14 items-end justify-between" aria-hidden="true">
+      <div className="hero-compact-hide mt-3.5 flex h-14 items-end justify-between" aria-hidden="true">
         {plan.daily.map((amount, i) => {
           const day = i + 1;
           const future = plan.today !== null && day > plan.today;
@@ -59,7 +59,7 @@ export function MonthCard({ plan, monthAnchor }: { plan: MonthPlan; monthAnchor:
           );
         })}
       </div>
-      <div className="mt-1.5 flex justify-between text-[10.5px] text-white/55">
+      <div className="hero-compact-hide mt-1.5 flex justify-between text-[10.5px] text-white/55">
         <span>1 {monthShort}</span>
         {heavyLabel && <span className="font-medium text-[#f9a070]">{heavyLabel}</span>}
         <span>
