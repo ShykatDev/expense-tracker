@@ -14,7 +14,7 @@ export function IconPicker({
   onChange: (key: string) => void;
 }) {
   return (
-    <div className="grid max-h-56 grid-cols-6 gap-1.5 overflow-y-auto rounded-3xl bg-white/6 p-2.5 sm:grid-cols-8">
+    <div className="grid max-h-52 grid-cols-6 gap-1.5 overflow-y-auto sm:grid-cols-8">
       {CATEGORY_ICON_KEYS.map((key) => {
         const Icon = getCategoryIconByKey(key);
         const selected = key === value;
@@ -26,13 +26,13 @@ export function IconPicker({
             aria-pressed={selected}
             onClick={() => onChange(key)}
             className={cn(
-              "flex size-9 items-center justify-center rounded-full transition-colors",
+              "press press-icon flex aspect-square items-center justify-center rounded-[0.8rem]",
               selected
-                ? "bg-white text-black"
-                : " text-muted-foreground hover:bg-white/8 hover:text-foreground",
+                ? "bg-[#d9531a]/22 text-[#ffd0b8] ring-1 ring-[#f0956a]/50 ring-inset"
+                : "bg-white/5 text-white/65 hover:bg-white/8 hover:text-white",
             )}
           >
-            <Icon className="size-5" />
+            <Icon className="size-[1.1rem]" />
           </button>
         );
       })}

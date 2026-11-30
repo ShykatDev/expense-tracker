@@ -40,8 +40,8 @@ export function AccountSheet({
               className={cn(
                 "press [--press-to:0.98] flex min-w-0 items-center gap-3 rounded-full p-1.5 pr-4 text-left text-sm",
                 isSelected
-                  ? "bg-black text-white"
-                  : "bg-neutral-100 text-neutral-900 hover:bg-neutral-200/70",
+                  ? "bg-[radial-gradient(90%_90%_at_50%_0%,rgba(255,150,90,0.28),rgba(217,83,26,0.10)_65%),linear-gradient(rgba(46,18,9,0.75),rgba(46,18,9,0.75))] text-white ring-1 ring-[#ff965a]/35 ring-inset"
+                  : "bg-white/5 text-white/85 ring-1 ring-white/7 ring-inset hover:bg-white/8",
               )}
             >
               {hasAccountLogo(account) ? (
@@ -50,7 +50,7 @@ export function AccountSheet({
                 <span
                   className={cn(
                     "flex size-9 shrink-0 items-center justify-center rounded-full",
-                    isSelected ? "bg-white/15" : "bg-black text-white",
+                    isSelected ? "bg-linear-to-br from-[#f08a4c] to-[#b8400f] text-white" : "bg-white/8 text-[#ffd0b8]",
                   )}
                 >
                   <AccountIcon account={account} className="size-4" />
@@ -60,7 +60,7 @@ export function AccountSheet({
               <span
                 className={cn(
                   "shrink-0 text-xs tabular-nums",
-                  isSelected ? "text-white/70" : balance < 0 ? "text-rose-600" : "text-neutral-500",
+                  isSelected ? "text-white/70" : balance < 0 ? "text-rose-300" : "text-white/45",
                 )}
               >
                 {balance < 0 && "−"}

@@ -6,16 +6,15 @@ import { toast } from "@yusufceng1z/ding-react";
 
 import { IconPicker } from "@/components/categories/icon-picker";
 import { AmountInput } from "@/components/ui/amount-input";
-import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  FormAmount,
+  FormGroup,
+  FormHeader,
+  FormRow,
+  FormRowInput,
+  FormSubmit,
+} from "@/components/ui/form-sheet";
 import { DEFAULT_CATEGORY_ICON, getCategoryIconByKey } from "@/lib/category-icons";
 import { useGoalImage } from "@/hooks/use-goal-image";
 import {
@@ -30,9 +29,6 @@ import { cn } from "@/lib/utils";
 
 const MAX_LABEL_LENGTH = 40;
 const MAX_LINKS = 5;
-/** The icon / date / links tabs. */
-const CHIP_CLASS =
-  "press flex h-10 min-w-0 items-center justify-center gap-1.5 rounded-full px-2.5 text-sm";
 /** Below this much free space the storage line turns amber. */
 const LOW_STORAGE_BYTES = 20 * 1024 * 1024;
 
@@ -237,289 +233,249 @@ export function GoalDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{mode === "create" ? "New goal" : "Edit goal"}</DialogTitle>
-          <DialogDescription>Something you’re saving up for.</DialogDescription>
-        </DialogHeader>
+      <DialogContent glass>
+        <form
+          className="flex min-w-0 flex-col gap-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            handleSubmit();
+          }}
+        >
+          {/* The header previews the goal: its photo (or icon) and name. */}
+          <FormHeader
+            icon={
+              imageUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element -- local blob URL
+                <img src={imageUrl} alt="" className="size-full object-cover" />
+              ) : (
+                React.createElement(getCategoryIconByKey(iconKey))
+              )
+            }
+            tileClassName={imageUrl ? "overflow-hidden bg-white/8 ring-white/10" : undefined}
+            title={label.trim() || (mode === "create" ? "New goal" : "Edit goal")}
+            hint="Something you’re saving up for"
+          />
 
-        {/* min-w-0: the dialog is a grid; keep content within the sheet. */}
-        <div className="flex min-w-0 flex-col gap-5">
-          {/* Photo tile + name. The tile previews the card: the photo when
-              there is one, otherwise the chosen icon. */}
-          <div className="flex flex-col gap-2">
-            <div className="flex items-center gap-3">
-              <div className="relative shrink-0">
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={processingImage}
-                  aria-label={imageUrl ? "Change photo" : "Add a photo"}
-                  className={cn(
-                    "press flex size-16 items-center justify-center overflow-hidden rounded-2xl disabled:opacity-60",
-                    imageUrl
-                      ? "bg-white/8"
-                      : "border border-dashed border-white/20 bg-white/4 text-[#ffc2a3] hover:bg-white/8",
-                  )}
-                >
-                  {imageUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element -- local blob URL
-                    <img src={imageUrl} alt="" className="size-full object-cover" />
-                  ) : (
-                    React.createElement(getCategoryIconByKey(iconKey), { className: "size-6" })
-                  )}
-                </button>
-                {imageUrl ? (
-                  <button
-                    type="button"
-                    onClick={() => setImage(null)}
-                    aria-label="Remove photo"
-                    className="press press-icon absolute -top-1.5 -right-1.5 flex size-6 items-center justify-center rounded-full bg-white text-black shadow ring-2 ring-[#141518]"
-                  >
-                    <X className="size-3.5" strokeWidth={2.5} />
-                  </button>
-                ) : (
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -right-1.5 -bottom-1.5 flex size-6 items-center justify-center rounded-full bg-white text-black ring-2 ring-[#141518]"
-                  >
-                    {processingImage ? (
-                      <span className="size-2.5 animate-pulse rounded-full bg-black/60" />
-                    ) : (
-                      <ImagePlus className="size-3.5" strokeWidth={2.25} />
+          <FormAmount
+            caption={
+              <>
+                Target price
+                {(priceChanged || earlierPrices.length > 0) && (
+                  <span className="mt-0.5 block text-[11px] leading-snug tabular-nums text-white/40">
+                    {priceChanged && initial && (
+                      <span className="text-white/60">Was {formatCurrency(initial.targetAmount)} · kept in history</span>
+                    )}
+                    {priceChanged && earlierPrices.length > 0 && <br />}
+                    {earlierPrices.length > 0 && (
+                      <>
+                        Earlier:{" "}
+                        {earlierPrices
+                          .slice(0, MAX_PRICES_SHOWN)
+                          .map((entry) => `${formatCurrency(entry.amount)} (${formatShortDay(entry.since)})`)
+                          .join(" · ")}
+                        {earlierPrices.length > MAX_PRICES_SHOWN && ` · +${earlierPrices.length - MAX_PRICES_SHOWN} more`}
+                      </>
                     )}
                   </span>
                 )}
-              </div>
-
-              <input
-                value={label}
-                maxLength={MAX_LABEL_LENGTH}
-                placeholder="What is it? e.g. PS5"
-                aria-label="Goal name"
-                onChange={(event) => setLabel(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") handleSubmit();
-                }}
-                className="h-16 min-w-0 flex-1 rounded-2xl bg-white/6 px-4 text-base text-white outline-none placeholder:text-white/45 focus:ring-1 focus:ring-white/25"
-              />
-            </div>
-
-            {/* How much room is left for photos on this device. */}
-            {storage && Boolean(storage.estimate || storage.photos?.count) && (
-              <p
-                className={cn(
-                  "px-1 text-[11px] leading-snug tabular-nums",
-                  lowStorage ? "text-amber-300" : "text-white/40",
-                )}
-              >
-                {lowStorage
-                  ? "Storage is almost full — consider skipping the photo. "
-                  : null}
-                {storage.estimate && `${formatBytes(storage.estimate.free)} free`}
-                {storage.estimate && storage.photos?.count ? " · " : null}
-                {storage.photos?.count ? 
-                  `${storage.photos.count} ${storage.photos.count === 1 ? "photo" : "photos"} (${formatBytes(storage.photos.bytes)})`
-                  : null}
-                {image && ` · this one ${formatBytes(image.size)}`}
-              </p>
-            )}
-
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={(event) => {
-                void handleImagePicked(event.target.files?.[0]);
-                event.target.value = "";
-              }}
-            />
-          </div>
-
-          {/* The target amount, large, typed with the phone's number pad. */}
-          <div className="flex flex-col items-center gap-1">
+              </>
+            }
+          >
             <AmountInput
+              variant="ember"
               value={amount}
               onChange={setAmount}
               onSubmit={handleSubmit}
               label="Target price"
-              className="text-5xl font-light"
+              className="text-[3rem]/none font-light tracking-[-0.035em]"
             />
-            <p className="text-xs text-white/50">target price</p>
-            {(priceChanged || earlierPrices.length > 0) && (
-              <p className="max-w-full px-2 text-center text-[11px] leading-snug tabular-nums text-white/40">
-                {priceChanged && initial && (
-                  <span className="text-white/60">
-                    Was {formatCurrency(initial.targetAmount)} · kept in history
-                  </span>
-                )}
-                {priceChanged && earlierPrices.length > 0 && <br />}
-                {earlierPrices.length > 0 && (
-                  <>
-                    Earlier:{" "}
-                    {earlierPrices
-                      .slice(0, MAX_PRICES_SHOWN)
-                      .map((entry) => `${formatCurrency(entry.amount)} (${formatShortDay(entry.since)})`)
-                      .join(" · ")}
-                    {earlierPrices.length > MAX_PRICES_SHOWN &&
-                      ` · +${earlierPrices.length - MAX_PRICES_SHOWN} more`}
-                  </>
-                )}
-              </p>
-            )}
-          </div>
+          </FormAmount>
 
-          {/* Icon, date and links: one row of equal tabs. Icon and links swap
-              the keypad for their panel; date opens the native picker. */}
-          <div className="grid grid-cols-3 gap-1.5 rounded-full bg-white/6 p-1">
-            <button
-              type="button"
-              onClick={() => setPanel((prev) => (prev === "icon" ? "keypad" : "icon"))}
-              aria-expanded={pickingIcon}
-              className={cn(
-                CHIP_CLASS,
-                pickingIcon ? "bg-white text-black" : "text-white/75 hover:bg-white/8",
-              )}
-            >
-              {React.createElement(getCategoryIconByKey(iconKey), { className: "size-4 shrink-0" })}
-              <span className="truncate">Icon</span>
-            </button>
-
-            {/* The real date input sits invisibly over the tab so a tap on a
-                phone reaches it; the clear button sits above both. */}
-            <span
-              className={cn(
-                CHIP_CLASS,
-                "relative focus-within:ring-1 focus-within:ring-white/25",
-                dateLabel ? "bg-white/10 text-white" : "text-white/75 hover:bg-white/8",
-              )}
-            >
-              <CalendarDays className="size-4 shrink-0" />
-              <span className="truncate">{dateLabel ?? "Date"}</span>
-              <input
-                ref={dateInputRef}
-                type="date"
-                value={targetDate}
-                min={today}
-                aria-label="Target date (optional)"
-                onClick={(event) => {
-                  event.preventDefault();
-                  openDatePicker();
-                }}
-                onChange={(event) => setTargetDate(event.target.value)}
-                className="absolute inset-0 size-full cursor-pointer appearance-none rounded-full opacity-0 [color-scheme:dark]"
+          <FormGroup>
+            <FormRow label="Name" htmlFor="goal-name">
+              <FormRowInput
+                id="goal-name"
+                value={label}
+                maxLength={MAX_LABEL_LENGTH}
+                placeholder="e.g. PS5"
+                autoFocus={mode === "create"}
+                onChange={(event) => setLabel(event.target.value)}
               />
-              {dateLabel && (
-                <button
-                  type="button"
-                  onClick={() => setTargetDate("")}
-                  aria-label="Remove target date"
-                  className="press press-icon relative z-10 -mr-1.5 flex size-6 shrink-0 items-center justify-center rounded-full text-white/60 hover:bg-white/10 hover:text-white"
-                >
-                  <X className="size-3.5" />
-                </button>
+            </FormRow>
+            <FormRow
+              label="Photo"
+              placeholder={!imageUrl}
+              // A photo gets its own Change / remove buttons; without one the row is the button.
+              onClick={processingImage || imageUrl ? undefined : () => fileInputRef.current?.click()}
+              below={
+                storage && Boolean(storage.estimate || storage.photos?.count) ? (
+                  <p className={cn("text-[11px] leading-snug tabular-nums", lowStorage ? "text-amber-300" : "text-white/40")}>
+                    {lowStorage ? "Storage is almost full — consider skipping the photo. " : null}
+                    {storage.estimate && `${formatBytes(storage.estimate.free)} free`}
+                    {storage.estimate && storage.photos?.count ? " · " : null}
+                    {storage.photos?.count
+                      ? `${storage.photos.count} ${storage.photos.count === 1 ? "photo" : "photos"} (${formatBytes(storage.photos.bytes)})`
+                      : null}
+                    {image && ` · this one ${formatBytes(image.size)}`}
+                  </p>
+                ) : undefined
+              }
+            >
+              {processingImage ? (
+                "Processing…"
+              ) : imageUrl ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="press text-sm text-[#f9b48c]"
+                  >
+                    Change
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Remove photo"
+                    onClick={() => setImage(null)}
+                    className="press press-icon ml-1 flex size-6 items-center justify-center rounded-full bg-white/10 text-white/70"
+                  >
+                    <X className="size-3.5" />
+                  </button>
+                </>
+              ) : (
+                <>
+                  <ImagePlus className="size-4" />
+                  Add photo
+                </>
               )}
-            </span>
+            </FormRow>
+            <FormRow
+              label="Icon"
+              onClick={() => setPanel((prev) => (prev === "icon" ? "keypad" : "icon"))}
+              below={
+                pickingIcon && (
+                  <IconPicker
+                    value={iconKey}
+                    onChange={(next) => {
+                      setIconKey(next);
+                      setPanel("keypad");
+                    }}
+                  />
+                )
+              }
+            >
+              {React.createElement(getCategoryIconByKey(iconKey), { className: "size-4 text-[#ffd0b8]" })}
+            </FormRow>
+          </FormGroup>
 
-            <button
-              type="button"
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(event) => {
+              void handleImagePicked(event.target.files?.[0]);
+              event.target.value = "";
+            }}
+          />
+
+          <FormGroup>
+            {/* The real date input sits invisibly over the value so a tap on
+                a phone reaches it; the clear button sits above it. */}
+            <FormRow label="Target date" placeholder={!dateLabel}>
+              <span className="relative flex items-center gap-1.5">
+                <CalendarDays className="size-4 text-white/40" />
+                {dateLabel ?? "None"}
+                <input
+                  ref={dateInputRef}
+                  type="date"
+                  value={targetDate}
+                  min={today}
+                  aria-label="Target date (optional)"
+                  onClick={(event) => {
+                    event.preventDefault();
+                    openDatePicker();
+                  }}
+                  onChange={(event) => setTargetDate(event.target.value)}
+                  className="absolute inset-0 size-full cursor-pointer appearance-none opacity-0 [color-scheme:dark]"
+                />
+                {dateLabel && (
+                  <button
+                    type="button"
+                    onClick={() => setTargetDate("")}
+                    aria-label="Remove target date"
+                    className="press press-icon relative z-10 flex size-6 items-center justify-center rounded-full bg-white/10 text-white/70"
+                  >
+                    <X className="size-3.5" />
+                  </button>
+                )}
+              </span>
+            </FormRow>
+            <FormRow
+              label="Links"
+              placeholder={filledLinks === 0}
               onClick={() => {
                 if (!editingLinks && links.length === 0) setLinks([""]);
                 setPanel((prev) => (prev === "links" ? "keypad" : "links"));
               }}
-              aria-expanded={editingLinks}
-              className={cn(
-                CHIP_CLASS,
-                editingLinks
-                  ? "bg-white text-black"
-                  : filledLinks > 0
-                    ? "bg-white/10 text-white"
-                    : "text-white/75 hover:bg-white/8",
-              )}
-            >
-              <Link2 className="size-4 shrink-0" />
-              <span className="truncate">
-                {filledLinks > 0 ? `${filledLinks} ${filledLinks === 1 ? "link" : "links"}` : "Links"}
-              </span>
-            </button>
-          </div>
-
-          {/* The icon grid or the links editor, when their tab is open. */}
-          {pickingIcon ? (
-            <div className="animate-in fade-in duration-200">
-              <IconPicker
-                value={iconKey}
-                onChange={(next) => {
-                  setIconKey(next);
-                  setPanel("keypad");
-                }}
-              />
-            </div>
-          ) : editingLinks ? (
-            <div className="animate-in fade-in flex flex-col gap-2 rounded-3xl bg-white/6 p-2.5 duration-200">
-              {links.map((link, index) => {
-                const valid = normalizeGoalLink(link);
-                return (
-                  <div key={index} className="flex items-center gap-1.5">
-                    <input
-                      value={link}
-                      type="url"
-                      inputMode="url"
-                      autoCapitalize="off"
-                      autoCorrect="off"
-                      spellCheck={false}
-                      placeholder="Paste a product link"
-                      aria-label={`Link ${index + 1}`}
-                      onChange={(event) => {
-                        const next = event.target.value;
-                        setLinks((prev) => prev.map((item, i) => (i === index ? next : item)));
-                      }}
-                      className="h-10 min-w-0 flex-1 rounded-full bg-white/6 px-4 text-sm text-white outline-none placeholder:text-white/40 focus:ring-1 focus:ring-white/25"
-                    />
-                    {valid && (
-                      <span className="hidden max-w-28 shrink-0 truncate text-xs text-white/40 sm:block">
-                        {goalLinkLabel(valid)}
-                      </span>
+              below={
+                editingLinks && (
+                  <div className="flex flex-col gap-2">
+                    {links.map((link, index) => {
+                      const valid = normalizeGoalLink(link);
+                      return (
+                        <div key={index} className="flex items-center gap-1.5">
+                          <input
+                            value={link}
+                            type="url"
+                            inputMode="url"
+                            autoCapitalize="off"
+                            autoCorrect="off"
+                            spellCheck={false}
+                            placeholder="Paste a product link"
+                            aria-label={`Link ${index + 1}`}
+                            onChange={(event) => {
+                              const next = event.target.value;
+                              setLinks((prev) => prev.map((item, i) => (i === index ? next : item)));
+                            }}
+                            className="h-10 min-w-0 flex-1 rounded-[0.8rem] bg-black/25 px-3 text-sm text-white outline-none ring-1 ring-white/8 ring-inset placeholder:text-white/35 focus:ring-[#f0956a]/45"
+                          />
+                          {valid && (
+                            <span className="hidden max-w-24 shrink-0 truncate text-xs text-white/40 sm:block">
+                              {goalLinkLabel(valid)}
+                            </span>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => setLinks((prev) => prev.filter((_, i) => i !== index))}
+                            aria-label={`Remove link ${index + 1}`}
+                            className="press press-icon flex size-8 shrink-0 items-center justify-center rounded-full text-white/50 hover:bg-white/8 hover:text-white"
+                          >
+                            <X className="size-4" />
+                          </button>
+                        </div>
+                      );
+                    })}
+                    {links.length < MAX_LINKS && (
+                      <button
+                        type="button"
+                        onClick={() => setLinks((prev) => [...prev, ""])}
+                        className="press flex h-9 items-center justify-center gap-1.5 rounded-full text-[13px] text-[#f9b48c]"
+                      >
+                        <Plus className="size-4" />
+                        Add another link
+                      </button>
                     )}
-                    <button
-                      type="button"
-                      onClick={() => setLinks((prev) => prev.filter((_, i) => i !== index))}
-                      aria-label={`Remove link ${index + 1}`}
-                      className="press press-icon flex size-8 shrink-0 items-center justify-center rounded-full text-white/50 hover:bg-white/8 hover:text-white"
-                    >
-                      <X className="size-4" />
-                    </button>
                   </div>
-                );
-              })}
-              {links.length < MAX_LINKS && (
-                <button
-                  type="button"
-                  onClick={() => setLinks((prev) => [...prev, ""])}
-                  className="press flex h-10 items-center justify-center gap-1.5 rounded-full text-sm text-white/60 hover:bg-white/6 hover:text-white"
-                >
-                  <Plus className="size-4" />
-                  Add another link
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setPanel("keypad")}
-                className="press h-10 rounded-full bg-white/10 text-sm text-white/80 hover:bg-white/15"
-              >
-                Done
-              </button>
-            </div>
-          ) : null}
-        </div>
+                )
+              }
+            >
+              <Link2 className="size-4 text-white/40" />
+              {filledLinks > 0 ? `${filledLinks} ${filledLinks === 1 ? "link" : "links"}` : "Add a link"}
+            </FormRow>
+          </FormGroup>
 
-        <DialogFooter className="flex-col sm:flex-row-reverse">
-          <Button size="lg" onClick={handleSubmit}>
-            {mode === "create" ? "Add goal" : "Save changes"}
-          </Button>
-          <DialogClose render={<Button variant="outline" size="lg" />}>Cancel</DialogClose>
-        </DialogFooter>
+          <FormSubmit>{mode === "create" ? "Add goal" : "Save changes"}</FormSubmit>
+        </form>
       </DialogContent>
     </Dialog>
   );

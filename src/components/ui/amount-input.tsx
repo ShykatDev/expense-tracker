@@ -60,7 +60,7 @@ export function AmountInput({
   /** Called on Enter. */
   onSubmit?: () => void;
   /** Light on the white entry screen, dark in the app's dialogs. */
-  variant?: "light" | "dark";
+  variant?: "light" | "dark" | "ember";
   autoFocus?: boolean;
   label?: string;
   /** Text size and other type styles for the whole amount. */
@@ -69,8 +69,10 @@ export function AmountInput({
   suffix?: React.ReactNode;
 }) {
   const display = formatAmount(value);
-  const muted = variant === "light" ? "text-neutral-300" : "text-white/30";
-  const strong = variant === "light" ? "text-neutral-900" : "text-white";
+  const muted =
+    variant === "light" ? "text-neutral-300" : variant === "ember" ? "text-white/25" : "text-white/30";
+  const strong =
+    variant === "light" ? "text-neutral-900" : variant === "ember" ? "text-[#ffe9dc]" : "text-white";
 
   return (
     <label
@@ -82,7 +84,11 @@ export function AmountInput({
       {/* "৳" and the number are centred together, as one amount. The hidden
           copy sets the number's width and the input is laid over it, so the
           input's own default width never pushes the amount off centre. */}
-      <span aria-hidden="true" className={value ? strong : muted}>
+      {/* The ember variant keeps the sign quieter, like the headline figures. */}
+      <span
+        aria-hidden="true"
+        className={cn(value ? strong : muted, variant === "ember" && "mr-1 text-[0.55em] opacity-55")}
+      >
         ৳
       </span>
       <span className="relative inline-block min-w-0">
@@ -113,7 +119,9 @@ export function AmountInput({
             strong,
             variant === "light"
               ? "caret-neutral-900 placeholder:text-neutral-300"
-              : "caret-white placeholder:text-white/30",
+              : variant === "ember"
+                ? "caret-[#f5a37a] placeholder:text-white/25"
+                : "caret-white placeholder:text-white/30",
           )}
         />
       </span>

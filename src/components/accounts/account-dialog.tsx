@@ -5,17 +5,24 @@ import * as React from "react";
 import { toast } from "@yusufceng1z/ding-react";
 
 import { ProviderLogo } from "@/components/accounts/account-icon";
+import { AmountInput } from "@/components/ui/amount-input";
+import {
+  FormAmount,
+  FormGroup,
+  FormHeader,
+  FormRow,
+  FormRowInput,
+  FormSubmit,
+} from "@/components/ui/form-sheet";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
-  DialogClose,
   DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import type { AccountInput } from "@/hooks/use-accounts";
 import {
   ACCOUNT_KINDS,
@@ -23,6 +30,7 @@ import {
   getAccountProvider,
   type AccountProviderId,
   DEFAULT_ACCOUNT_ID,
+  getAccountIcon,
   MAX_ACCOUNT_NAME_LENGTH,
   type Account,
   type AccountKind,
@@ -134,146 +142,146 @@ export function AccountDialog({
     );
   }
 
+  const chosen = ACCOUNT_PROVIDERS.find((p) => p.id === provider);
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{initial ? "Edit account" : "New account"}</DialogTitle>
-          <DialogDescription>Somewhere your money sits, like bKash or a bank.</DialogDescription>
-        </DialogHeader>
-
-        <div className="flex min-w-0 flex-col gap-4">
-          {/* Known providers show their real logo; "Custom" falls back to
-              a kind icon. The Cash account keeps its own icon. */}
-          {!isCash && (
-            <div
-              role="radiogroup"
-              aria-label="Provider"
-              className="grid grid-cols-5 gap-x-1 gap-y-3 rounded-3xl bg-white/4 p-3"
-            >
-              {ACCOUNT_PROVIDERS.map((option) => {
-                const selected = provider === option.id;
-                return (
-                  <button
-                    key={option.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={selected}
-                    aria-label={option.name}
-                    onClick={() => pickProvider(option.id)}
-                    className="press flex min-w-0 flex-col items-center gap-1.5"
-                  >
-                    <ProviderLogo
-                      provider={option}
-                      className={cn(
-                        "size-11 ring-offset-2 ring-offset-[#141518] transition-shadow",
-                        selected ? "ring-2 ring-white" : "ring-0",
-                      )}
-                    />
-                    <span
-                      className={cn(
-                        "w-full truncate text-center text-[10px] leading-tight",
-                        selected ? "text-white" : "text-white/50",
-                      )}
-                    >
-                      {option.name}
-                    </span>
-                  </button>
-                );
-              })}
-              <button
-                type="button"
-                role="radio"
-                aria-checked={provider === undefined}
-                aria-label="Custom account"
-                onClick={() => pickProvider(undefined)}
-                className="press flex min-w-0 flex-col items-center gap-1.5"
-              >
-                <span
-                  className={cn(
-                    "flex size-11 items-center justify-center rounded-full bg-white/8 text-white/80 ring-offset-2 ring-offset-[#141518] transition-shadow",
-                    provider === undefined ? "ring-2 ring-white" : "ring-0",
-                  )}
-                >
-                  <PenLine className="size-4" />
-                </span>
-                <span
-                  className={cn(
-                    "w-full truncate text-center text-[10px] leading-tight",
-                    provider === undefined ? "text-white" : "text-white/50",
-                  )}
-                >
-                  Custom
-                </span>
-              </button>
-            </div>
-          )}
-
-          <Input
-            value={name}
-            maxLength={MAX_ACCOUNT_NAME_LENGTH}
-            placeholder="Name, e.g. bKash"
-            aria-label="Account name"
-            onChange={(event) => setName(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") handleSubmit();
-            }}
+      <DialogContent glass>
+        <form
+          className="flex min-w-0 flex-col gap-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            handleSubmit();
+          }}
+        >
+          {/* The header previews the account: its logo (or kind icon) and name. */}
+          <FormHeader
+            icon={chosen ? <ProviderLogo provider={chosen} className="size-10" /> : React.createElement(getAccountIcon(kind))}
+            tileClassName={chosen ? "bg-transparent ring-0 overflow-hidden" : undefined}
+            title={initial ? "Edit account" : name.trim() || "New account"}
+            hint="Somewhere your money sits, like bKash or a bank"
           />
 
-          {/* Kind only picks the icon, so it's only asked for custom accounts. */}
-          {!isCash && provider === undefined && (
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Account type">
-              {ACCOUNT_KINDS.map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  onClick={() => setKind(option.value)}
-                  aria-pressed={kind === option.value}
-                  className={cn(
-                    "press flex h-9 items-center gap-1.5 rounded-full px-3.5 text-sm",
-                    kind === option.value
-                      ? "bg-white text-black"
-                      : "bg-white/6 text-white/75 hover:bg-white/10",
-                  )}
-                >
-                  <option.icon className="size-4" />
-                  {option.label}
-                </button>
-              ))}
-            </div>
-          )}
-
-          <label className="flex flex-col gap-1.5">
-            <span className="px-1 text-xs text-white/50">
-              Opening balance — what was in it before you started tracking
-            </span>
-            <Input
+          <FormAmount caption="Opening balance · what was in it before you started tracking">
+            <AmountInput
+              variant="ember"
               value={opening}
-              inputMode="decimal"
-              placeholder="৳0"
-              aria-label="Opening balance"
-              className="tabular-nums"
-              onChange={(event) => setOpening(event.target.value.replace(/[^0-9.]/g, ""))}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") handleSubmit();
-              }}
+              onChange={setOpening}
+              onSubmit={handleSubmit}
+              label="Opening balance"
+              className="text-[3rem]/none font-light tracking-[-0.035em]"
             />
-          </label>
-        </div>
+          </FormAmount>
 
-        <DialogFooter className="flex-col sm:flex-row-reverse">
-          <Button size="lg" onClick={handleSubmit}>
-            {initial ? "Save changes" : "Add account"}
-          </Button>
-          {initial && !isCash && onDelete ? (
-            <Button variant="destructive" size="lg" onClick={() => setConfirmingDelete(true)}>
-              <Trash2 />
-              Delete
-            </Button>
-          ) : (
-            <DialogClose render={<Button variant="outline" size="lg" />}>Cancel</DialogClose>
+          <FormGroup>
+            {/* Known providers show their real logo; "Custom" falls back to
+                a kind icon. The Cash account keeps its own icon. */}
+            {!isCash && (
+              <FormRow
+                label="Provider"
+                below={
+                  <div role="radiogroup" aria-label="Provider" className="grid grid-cols-5 gap-x-1 gap-y-3">
+                    {ACCOUNT_PROVIDERS.map((option) => {
+                      const selected = provider === option.id;
+                      return (
+                        <button
+                          key={option.id}
+                          type="button"
+                          role="radio"
+                          aria-checked={selected}
+                          aria-label={option.name}
+                          onClick={() => pickProvider(option.id)}
+                          className="press flex min-w-0 flex-col items-center gap-1.5"
+                        >
+                          <ProviderLogo
+                            provider={option}
+                            className={cn(
+                              "size-10 ring-offset-2 ring-offset-[#140b08] transition-shadow",
+                              selected ? "ring-2 ring-[#f5a37a]" : "ring-0",
+                            )}
+                          />
+                          <span className={cn("w-full truncate text-center text-[10px] leading-tight", selected ? "text-white" : "text-white/50")}>
+                            {option.name}
+                          </span>
+                        </button>
+                      );
+                    })}
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={provider === undefined}
+                      aria-label="Custom account"
+                      onClick={() => pickProvider(undefined)}
+                      className="press flex min-w-0 flex-col items-center gap-1.5"
+                    >
+                      <span
+                        className={cn(
+                          "flex size-10 items-center justify-center rounded-full bg-white/8 text-white/80 ring-offset-2 ring-offset-[#140b08] transition-shadow",
+                          provider === undefined ? "ring-2 ring-[#f5a37a]" : "ring-0",
+                        )}
+                      >
+                        <PenLine className="size-4" />
+                      </span>
+                      <span className={cn("w-full truncate text-center text-[10px] leading-tight", provider === undefined ? "text-white" : "text-white/50")}>
+                        Custom
+                      </span>
+                    </button>
+                  </div>
+                }
+              >
+                {chosen?.name ?? "Custom"}
+              </FormRow>
+            )}
+            <FormRow label="Name" htmlFor="account-name">
+              <FormRowInput
+                id="account-name"
+                value={name}
+                maxLength={MAX_ACCOUNT_NAME_LENGTH}
+                placeholder="e.g. bKash"
+                onChange={(event) => setName(event.target.value)}
+              />
+            </FormRow>
+            {/* Kind only picks the icon, so it's only asked for custom accounts. */}
+            {!isCash && provider === undefined && (
+              <FormRow
+                label="Type"
+                below={
+                  <div className="flex flex-wrap gap-1.5" role="group" aria-label="Account type">
+                    {ACCOUNT_KINDS.map((option) => (
+                      <button
+                        key={option.value}
+                        type="button"
+                        onClick={() => setKind(option.value)}
+                        aria-pressed={kind === option.value}
+                        className={cn(
+                          "press flex h-8 items-center gap-1.5 rounded-full px-3 text-[12.5px]",
+                          kind === option.value ? "bg-white text-[#170905]" : "bg-white/7 text-white/75 hover:text-white",
+                        )}
+                      >
+                        <option.icon className="size-3.5" />
+                        {option.label}
+                      </button>
+                    ))}
+                  </div>
+                }
+              >
+                {ACCOUNT_KINDS.find((option) => option.value === kind)?.label}
+              </FormRow>
+            )}
+          </FormGroup>
+
+          <FormSubmit>{initial ? "Save changes" : "Add account"}</FormSubmit>
+          {initial && !isCash && onDelete && (
+            <button
+              type="button"
+              onClick={() => setConfirmingDelete(true)}
+              className="press -mt-1 flex h-10 items-center justify-center gap-1.5 rounded-full text-[13px] text-[#f58cb4]"
+            >
+              <Trash2 className="size-4" />
+              Delete account
+            </button>
           )}
-        </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   );

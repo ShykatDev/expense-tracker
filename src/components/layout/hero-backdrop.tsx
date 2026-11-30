@@ -178,6 +178,8 @@ const renderer = (() => {
       schedule();
     });
     document.addEventListener("visibilitychange", schedule);
+    // Dialogs portal into <body>: resume once the last one is gone.
+    new MutationObserver(schedule).observe(document.body, { childList: true });
     return true;
   }
 
@@ -246,8 +248,11 @@ const renderer = (() => {
     draw(now);
   }
 
+  // Paused while a dialog is open: the form sheets blur the page behind
+  // them, and blurring a moving frame every tick is what lagged on iPhone.
   function shouldRun() {
     return (
+      !document.querySelector('[data-slot="dialog-content"]') &&
       !document.hidden &&
       visible.size > 0 &&
       !window.matchMedia("(prefers-reduced-motion: reduce)").matches

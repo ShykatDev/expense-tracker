@@ -9,7 +9,6 @@ import { useAccounts } from "@/components/accounts/accounts-provider";
 import { useCategories } from "@/components/categories/categories-provider";
 import { useTransactions } from "@/components/dashboard/transactions-provider";
 import { useTargets } from "@/components/targets/targets-provider";
-import { SheetToggle } from "@/components/layout/app-shell";
 import { AccountSheet } from "@/components/transaction/account-sheet";
 import { CategorySheet } from "@/components/transaction/category-sheet";
 import { DateStrip } from "@/components/transaction/date-strip";
@@ -44,8 +43,8 @@ const SMALL_CHIP_CLASS =
 const FallbackIcon = getCategoryIconByKey(null);
 
 const TYPE_OPTIONS: { value: TransactionType; label: string }[] = [
-  { value: "expense", label: "expenses" },
-  { value: "income", label: "income" },
+  { value: "expense", label: "Expense" },
+  { value: "income", label: "Income" },
 ];
 
 function startOfDay(time: number) {
@@ -274,7 +273,9 @@ export function TransactionEntry() {
   return (
     <div
       data-transaction-entry
-      className="reveal-target mx-auto flex min-h-dvh w-full flex-col bg-white text-neutral-900 md:max-w-[430px]"
+      // Calm on purpose: no moving backdrop here, just a near-black ground
+      // with one faint ember glow at the top, so the amount leads.
+      className="reveal-target mx-auto flex min-h-dvh w-full flex-col bg-[radial-gradient(120%_40%_at_50%_0%,rgba(217,83,26,0.16),transparent_70%),linear-gradient(#070505,#070505)] text-white md:max-w-[430px] md:border-x md:border-white/6"
     >
       {/* Type toggle, with a quiet way out on the left. */}
       <header className="relative flex items-center justify-center px-5 pt-[max(1.75rem,calc(env(safe-area-inset-top)+1.25rem))]">
@@ -282,18 +283,34 @@ export function TransactionEntry() {
           type="button"
           aria-label="Close"
           onClick={() => router.push("/")}
-          className="press press-icon absolute left-4 flex size-10 items-center justify-center rounded-full text-neutral-400 hover:bg-neutral-100 hover:text-neutral-900"
+          className="press press-icon absolute left-4 flex size-10 items-center justify-center rounded-full text-white/50 hover:bg-white/8 hover:text-white"
         >
           <X className="size-5" strokeWidth={1.75} />
         </button>
 
-        <SheetToggle
-          tone="light"
-          label="Transaction type"
-          value={type}
-          onChange={handleTypeChange}
-          options={TYPE_OPTIONS}
-        />
+        <div
+          role="group"
+          aria-label="Transaction type"
+          className="grid w-48 grid-cols-2 rounded-full bg-white/5 p-[3px] ring-1 ring-white/10 ring-inset"
+        >
+          {TYPE_OPTIONS.map((option) => {
+            const on = option.value === type;
+            return (
+              <button
+                key={option.value}
+                type="button"
+                aria-pressed={on}
+                onClick={() => handleTypeChange(option.value)}
+                className={cn(
+                  "press h-8 rounded-full text-[13px]",
+                  on ? "bg-white text-[#170905]" : "text-white/60 hover:text-white",
+                )}
+              >
+                {option.label}
+              </button>
+            );
+          })}
+        </div>
       </header>
 
       <div className="px-3 pt-6">
@@ -305,14 +322,14 @@ export function TransactionEntry() {
       <section className="flex flex-col items-center gap-4 px-6 pt-10 pb-5">
         {/* Typed with the phone's own number pad. */}
         <AmountInput
-          variant="light"
+          variant="ember"
           value={amount}
           onChange={setAmount}
           onSubmit={handleConfirm}
           autoFocus
           label="Amount"
           className={cn(
-            "font-normal transition-[font-size] duration-150",
+            "font-light tracking-[-0.035em] transition-[font-size] duration-150",
             // "/none" sets line-height 1 with the size: the big type's default
             // line height added space above and below, making gaps uneven.
             amountLength > 10
@@ -334,7 +351,9 @@ export function TransactionEntry() {
           <span
             className={cn(
               "flex size-10 items-center justify-center rounded-full",
-              categoryLabel ? "bg-black text-white" : "bg-neutral-100 text-neutral-500",
+              categoryLabel
+                ? "bg-linear-to-br from-[#f08a4c] to-[#b8400f] text-white shadow-[inset_0_1px_0_rgba(255,230,210,0.45)]"
+                : "bg-white/6 text-white/55",
             )}
           >
             {categoryLabel ? (
@@ -345,8 +364,10 @@ export function TransactionEntry() {
           </span>
           <span
             className={cn(
-              "flex h-10 max-w-60 items-center truncate rounded-full px-4 text-[15px] lowercase",
-              categoryLabel ? "bg-black text-white" : "bg-neutral-100 text-neutral-500",
+              "flex h-10 max-w-60 items-center truncate rounded-full px-4 text-[15px]",
+              categoryLabel
+                ? "bg-[#d9531a]/14 text-[#ffe2d1] ring-1 ring-[#f0956a]/30 ring-inset"
+                : "bg-white/6 text-white/55",
             )}
           >
             {categoryLabel ?? (type === "expense" ? "category" : "source")}
@@ -371,14 +392,14 @@ export function TransactionEntry() {
               placeholder="add a note"
               aria-label="Note"
               enterKeyHint="done"
-              className="h-9 min-w-0 flex-1 rounded-full bg-neutral-100 px-4 text-sm text-neutral-900 outline-none placeholder:text-neutral-400 focus:ring-2 focus:ring-black/10"
+              className="h-9 min-w-0 flex-1 rounded-full bg-white/5 px-4 text-sm text-white ring-1 ring-white/8 outline-none ring-inset placeholder:text-white/40 focus:ring-[#f0956a]/40"
             />
             <button
               type="submit"
               aria-label="Done"
               // Keep focus so the tap lands before the blur closes the field.
               onMouseDown={(event) => event.preventDefault()}
-              className="press press-icon flex size-9 shrink-0 items-center justify-center rounded-full bg-black text-white"
+              className="press press-icon flex size-9 shrink-0 items-center justify-center rounded-full bg-white text-[#170905]"
             >
               <Check className="size-4" />
             </button>
@@ -390,7 +411,7 @@ export function TransactionEntry() {
                 type="button"
                 onClick={() => setAccountSheetOpen(true)}
                 aria-label={`Account: ${account.name}. Change`}
-                className={cn(SMALL_CHIP_CLASS, "bg-neutral-100 text-neutral-700 hover:bg-neutral-200/70")}
+                className={cn(SMALL_CHIP_CLASS, "bg-white/5 text-white/80 ring-1 ring-white/8 ring-inset hover:bg-white/8")}
               >
                 <AccountIcon account={account} className="size-5" iconClassName="size-3.5 shrink-0" />
                 <span className="truncate">{account.name}</span>
@@ -403,8 +424,8 @@ export function TransactionEntry() {
               className={cn(
                 SMALL_CHIP_CLASS,
                 note.trim()
-                  ? "bg-neutral-100 text-neutral-900 hover:bg-neutral-200/70"
-                  : "text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700",
+                  ? "bg-white/5 text-white/85 ring-1 ring-white/8 ring-inset hover:bg-white/8"
+                  : "text-white/45 ring-1 ring-white/8 ring-inset hover:bg-white/5 hover:text-white/75",
               )}
             >
               <StickyNote className="size-3.5 shrink-0" />
@@ -435,13 +456,13 @@ export function TransactionEntry() {
                   className={cn(
                     SMALL_CHIP_CLASS,
                     active
-                      ? "bg-black text-white"
-                      : "border border-neutral-200 text-neutral-700 hover:bg-neutral-100",
+                      ? "bg-[#d9531a]/20 text-white ring-1 ring-[#f0956a]/45 ring-inset"
+                      : "bg-[#d9531a]/8 text-white/80 ring-1 ring-[#f0956a]/25 ring-inset hover:bg-[#d9531a]/14",
                   )}
                 >
                   <RotateCcw className="size-3 shrink-0 opacity-60" />
-                  <span className="max-w-28 truncate lowercase">{pick.category}</span>
-                  <span className="tabular-nums">{formatCurrency(pick.amount)}</span>
+                  <span className="max-w-28 truncate">{pick.category}</span>
+                  <span className="tabular-nums text-[#ffd0b8]">{formatCurrency(pick.amount)}</span>
                 </button>
               );
             })}
@@ -453,7 +474,7 @@ export function TransactionEntry() {
           is open it rides just above it (iPhone's number pad has no return
           key, so this is the way to save). */}
       <div
-        className="sticky bottom-0 z-10 mt-auto bg-white px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
+        className="sticky bottom-0 z-10 mt-auto bg-linear-to-b from-transparent to-[#070505] to-30% px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
         style={keyboardInset ? { transform: `translateY(-${keyboardInset}px)`, paddingBottom: "0.75rem" } : undefined}
       >
         <button
@@ -461,7 +482,9 @@ export function TransactionEntry() {
           onClick={handleConfirm}
           className={cn(
             "press [--press-to:0.98] flex h-14 w-full items-center justify-center gap-2 rounded-full text-[15px] font-medium",
-            amountValid ? "bg-black text-white" : "bg-neutral-200 text-neutral-500",
+            amountValid
+              ? "bg-white text-[#170905] shadow-[0_12px_26px_-12px_rgba(0,0,0,0.9)]"
+              : "bg-white/10 text-white/40",
           )}
         >
           <Check className="size-5" strokeWidth={2.25} />

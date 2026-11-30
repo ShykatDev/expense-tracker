@@ -6,9 +6,9 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * The light bottom sheet used on the white entry screen (category and
- * account pickers). Hand-rolled rather than built on the shared Drawer,
- * which is styled for the dark app chrome.
+ * The bottom sheet on the entry screen (category and account pickers), in
+ * the same ember glass as the app's dialogs. Hand-rolled: it slides up over
+ * the keyboard-driven entry screen without the Drawer's swipe machinery.
  */
 export function LightSheet({
   open,
@@ -43,7 +43,7 @@ export function LightSheet({
     >
       <div
         className={cn(
-          "absolute inset-0 bg-black/30 transition-opacity duration-300",
+          "absolute inset-0 bg-[#080302]/70 transition-opacity duration-300",
           open ? "opacity-100" : "opacity-0",
         )}
         onClick={() => onOpenChange(false)}
@@ -56,22 +56,22 @@ export function LightSheet({
         aria-label={title}
         tabIndex={-1}
         className={cn(
-          "absolute inset-x-0 bottom-0 mx-auto flex max-h-[80dvh] flex-col rounded-t-[2rem] md:max-w-md bg-white text-neutral-900 shadow-[0_-12px_40px_-12px_rgba(0,0,0,0.25)] outline-none",
+          "absolute inset-x-0 bottom-0 mx-auto flex max-h-[80dvh] flex-col rounded-t-[2rem] md:max-w-md bg-[radial-gradient(90%_55%_at_100%_0%,rgba(217,83,26,0.20),transparent_70%),linear-gradient(180deg,#1a110d_0%,#0e0907_55%,#090605_100%)] text-white shadow-[inset_0_1px_0_0_rgba(255,200,170,0.16),0_-20px_60px_-20px_rgba(0,0,0,0.85)] outline-none",
           "pb-[max(1.25rem,env(safe-area-inset-bottom))] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
           open ? "translate-y-0" : "translate-y-full",
         )}
       >
         <div className="flex justify-center pt-3">
-          <span className="h-1 w-10 rounded-full bg-neutral-200" />
+          <span className="h-1 w-10 rounded-full bg-white/20" />
         </div>
 
         <div className="flex items-center justify-between px-6 pt-3 pb-4">
-          <h2 className="text-lg lowercase">{title}</h2>
+          <h2 className="text-xl font-light text-white capitalize">{title}</h2>
           <button
             type="button"
             onClick={() => onOpenChange(false)}
             aria-label="Close"
-            className="press press-icon flex size-9 items-center justify-center rounded-full bg-neutral-100 text-neutral-600 hover:bg-neutral-200"
+            className="press press-icon flex size-9 items-center justify-center rounded-full bg-white/8 text-white/65 ring-1 ring-[#ffc8aa]/12 hover:bg-white/14 hover:text-white"
           >
             <X className="size-4" />
           </button>

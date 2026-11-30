@@ -34,13 +34,15 @@ function DialogClose({ ...props }: DialogPrimitive.Close.Props) {
  */
 function DialogOverlay({
   className,
+  glass = false,
   ...props
-}: DialogPrimitive.Backdrop.Props) {
+}: DialogPrimitive.Backdrop.Props & { glass?: boolean }) {
   return (
     <DialogPrimitive.Backdrop
       data-slot="dialog-overlay"
       className={cn(
-        "fixed inset-0 isolate z-50 bg-[#080302]/70",
+        // Lighter behind a glass sheet, so the page shows through its blur.
+        glass ? "fixed inset-0 isolate z-50 bg-[#080302]/45" : "fixed inset-0 isolate z-50 bg-[#080302]/70",
         className
       )}
       {...props}
@@ -52,10 +54,16 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
+  glass = false,
   ref,
   ...props
 }: DialogPrimitive.Popup.Props & {
   showCloseButton?: boolean
+  /**
+   * Add/edit forms: a floating sheet of dark glass, inset from the screen
+   * edges with every corner rounded; the page shows through, blurred.
+   */
+  glass?: boolean
 }) {
   // Grow from the tap that opened the dialog: a bottom sheet on phones,
   // centred from `sm` up (matching the classes below).
@@ -73,12 +81,15 @@ function DialogContent({
 
   return (
     <DialogPortal>
-      <DialogOverlay />
+      <DialogOverlay glass={glass} />
       <DialogPrimitive.Popup
         ref={popupRef}
         data-slot="dialog-content"
+        data-glass={glass || undefined}
         className={cn(
-          "fixed inset-x-0 bottom-0 z-50 grid max-h-[90dvh] w-full gap-5 overflow-y-auto rounded-t-[2rem] bg-[radial-gradient(90%_55%_at_100%_0%,rgba(217,83,26,0.20),transparent_70%),linear-gradient(180deg,#1a110d_0%,#0e0907_55%,#090605_100%)] px-6 pt-8 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-sm text-white shadow-[inset_0_1px_0_0_rgba(255,200,170,0.16),0_-20px_60px_-20px_rgba(0,0,0,0.85)] outline-none before:absolute before:top-3 before:left-1/2 before:h-1 before:w-10 before:-translate-x-1/2 before:rounded-full before:bg-white/20 sm:inset-x-auto sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[2rem] sm:pt-7 sm:pb-6 sm:ring-1 sm:ring-[#ffc8aa]/12 sm:before:hidden",
+          glass
+            ? "glass-sheet fixed inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-50 grid max-h-[calc(100dvh-4.5rem)] gap-4 overflow-y-auto rounded-[2rem] px-3 pt-6 pb-3 text-sm text-white outline-none before:absolute before:top-2.5 before:left-1/2 before:h-1 before:w-9 before:-translate-x-1/2 before:rounded-full before:bg-white/22 sm:inset-x-auto sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:w-full sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:before:hidden"
+            : "fixed inset-x-0 bottom-0 z-50 grid max-h-[90dvh] w-full gap-5 overflow-y-auto rounded-t-[2rem] bg-[radial-gradient(90%_55%_at_100%_0%,rgba(217,83,26,0.20),transparent_70%),linear-gradient(180deg,#1a110d_0%,#0e0907_55%,#090605_100%)] px-6 pt-8 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-sm text-white shadow-[inset_0_1px_0_0_rgba(255,200,170,0.16),0_-20px_60px_-20px_rgba(0,0,0,0.85)] outline-none before:absolute before:top-3 before:left-1/2 before:h-1 before:w-10 before:-translate-x-1/2 before:rounded-full before:bg-white/20 sm:inset-x-auto sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[2rem] sm:pt-7 sm:pb-6 sm:ring-1 sm:ring-[#ffc8aa]/12 sm:before:hidden",
           className
         )}
         {...props}
@@ -90,7 +101,7 @@ function DialogContent({
             render={
               <button
                 type="button"
-                className="press press-icon absolute top-5 right-5 flex size-9 items-center justify-center rounded-full bg-white/8 text-white/65 ring-1 ring-[#ffc8aa]/12 hover:bg-white/14 hover:text-white [&_svg]:size-4"
+                className="press press-icon absolute top-5 right-4 flex size-9 items-center justify-center rounded-full bg-white/8 text-white/65 ring-1 ring-[#ffc8aa]/12 hover:bg-white/14 hover:text-white [&_svg]:size-4"
               />
             }
           >

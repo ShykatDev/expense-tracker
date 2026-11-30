@@ -4,20 +4,17 @@ import * as React from "react";
 import { toast } from "@yusufceng1z/ding-react";
 
 import { IconPicker } from "@/components/categories/icon-picker";
-import { SheetToggle } from "@/components/layout/app-shell";
-import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  FormGroup,
+  FormHeader,
+  FormRow,
+  FormRowInput,
+  FormSegment,
+  FormSubmit,
+} from "@/components/ui/form-sheet";
 import { DEFAULT_CATEGORY_ICON, getCategoryIconByKey } from "@/lib/category-icons";
 import type { CustomCategory, TransactionType } from "@/lib/transactions";
-import { cn } from "@/lib/utils";
 
 const MAX_LABEL_LENGTH = 40;
 
@@ -72,77 +69,51 @@ export function CategoryDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>
-            {mode === "create" ? "New category" : "Edit category"}
-          </DialogTitle>
-          <DialogDescription>
-            It shows up as a choice when you add a transaction.
-          </DialogDescription>
-        </DialogHeader>
-
-        {/* min-w-0: the dialog is a grid; keep content within the sheet. */}
-        <div className="flex min-w-0 flex-col gap-5">
-          {/* Type, as on the entry screen. */}
-          <SheetToggle
-            label="Category type"
-            value={categoryType}
-            onChange={setCategoryType}
-            options={[
-              { value: "expense", label: "expenses" },
-              { value: "income", label: "income" },
-            ]}
-            className="self-center"
+      <DialogContent glass>
+        <form
+          className="flex min-w-0 flex-col gap-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            handleSubmit();
+          }}
+        >
+          {/* The header previews the category: its icon and name, live. */}
+          <FormHeader
+            icon={React.createElement(getCategoryIconByKey(iconKey))}
+            title={mode === "create" ? `New ${categoryType} category` : "Edit category"}
+            hint={label.trim() ? `“${label.trim()}” shows when you add ${categoryType === "income" ? "income" : "an expense"}` : "It shows up when you add a transaction"}
           />
 
-          {/* A live preview of the chip, exactly as the entry screen shows it. */}
-          <div className="flex flex-col items-center gap-2 rounded-3xl bg-white/[0.04] px-4 py-5">
-            <div className="flex max-w-full items-center gap-1.5" aria-hidden="true">
-              <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white text-black">
-                {React.createElement(getCategoryIconByKey(iconKey), { className: "size-[1.1rem]" })}
-              </span>
-              <span
-                className={cn(
-                  "flex h-11 min-w-0 items-center truncate rounded-full px-5 text-[15px] lowercase",
-                  label.trim() ? "bg-white text-black" : "bg-white/10 text-white/50",
-                )}
-              >
-                {label.trim() || "category name"}
-              </span>
-            </div>
-            <p className="text-[11px] text-white/50">
-              How it appears when you add {categoryType === "income" ? "income" : "an expense"}
-            </p>
-          </div>
+          <FormGroup>
+            <FormRow label="Name" htmlFor="category-name">
+              <FormRowInput
+                id="category-name"
+                value={label}
+                maxLength={MAX_LABEL_LENGTH}
+                placeholder="e.g. Gym"
+                autoFocus={mode === "create"}
+                onChange={(event) => setLabel(event.target.value)}
+              />
+            </FormRow>
+            <FormRow label="Type">
+              <FormSegment
+                label="Category type"
+                value={categoryType}
+                onChange={setCategoryType}
+                options={[
+                  { value: "expense", label: "Expense" },
+                  { value: "income", label: "Income" },
+                ]}
+              />
+            </FormRow>
+          </FormGroup>
 
-          <input
-            id="category-name"
-            value={label}
-            maxLength={MAX_LABEL_LENGTH}
-            placeholder="Name it, e.g. Gym"
-            aria-label="Category name"
-            onChange={(event) => setLabel(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") handleSubmit();
-            }}
-            className="h-12 w-full rounded-full bg-white/6 px-5 text-center text-base text-white outline-none placeholder:text-white/50 focus:ring-1 focus:ring-white/25"
-          />
+          <FormGroup>
+            <FormRow label="Icon" below={<IconPicker value={iconKey} onChange={setIconKey} />} />
+          </FormGroup>
 
-          <div className="flex flex-col gap-2">
-            <p className="px-1 text-xs text-white/50">Icon</p>
-            <IconPicker value={iconKey} onChange={setIconKey} />
-          </div>
-        </div>
-
-        <DialogFooter className="flex-col sm:flex-row-reverse">
-          <Button size="lg" onClick={handleSubmit}>
-            {mode === "create" ? "Add category" : "Save changes"}
-          </Button>
-          <DialogClose render={<Button variant="outline" size="lg" />}>
-            Cancel
-          </DialogClose>
-        </DialogFooter>
+          <FormSubmit>{mode === "create" ? "Add category" : "Save changes"}</FormSubmit>
+        </form>
       </DialogContent>
     </Dialog>
   );

@@ -1,20 +1,19 @@
 "use client";
 
-import { ArrowDown } from "lucide-react";
+import { ArrowLeftRight, CalendarDays } from "lucide-react";
 import * as React from "react";
 import { toast } from "@yusufceng1z/ding-react";
 
-import { Button } from "@/components/ui/button";
+import { AmountInput } from "@/components/ui/amount-input";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+  FormAmount,
+  FormGroup,
+  FormHeader,
+  FormRow,
+  FormRowInput,
+  FormSubmit,
+} from "@/components/ui/form-sheet";
 import type { TransferInput } from "@/hooks/use-accounts";
 import { AccountIcon } from "@/components/accounts/account-icon";
 import { MAX_NOTE_LENGTH, type Account } from "@/lib/accounts";
@@ -53,38 +52,30 @@ function AccountChips({
   onChange: (id: string) => void;
 }) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <span className="px-1 text-xs text-white/50">{label}</span>
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label={label}>
-        {accounts.map((account) => {
-          const selected = account.id === value;
-          return (
-            <button
-              key={account.id}
-              type="button"
-              disabled={account.id === disabledId}
-              onClick={() => onChange(account.id)}
-              aria-pressed={selected}
-              className={cn(
-                "press flex h-9 items-center gap-1.5 rounded-full px-3.5 text-sm [&:has(img)]:pl-3.5 disabled:opacity-30",
-                selected ? "bg-white text-black" : "bg-white/6 text-white/75 hover:bg-white/10",
-              )}
-            >
-              <AccountIcon account={account} className="-ml-2 size-6" iconClassName="size-4" />
-              <span className="max-w-28 truncate">{account.name}</span>
-              <span
-                className={cn(
-                  "text-xs tabular-nums",
-                  selected ? "text-black/50" : "text-white/40",
-                )}
-              >
-                {(balances[account.id] ?? 0) < 0 && "−"}
-                {formatCurrency(balances[account.id] ?? 0)}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+    <div className="flex flex-wrap gap-1.5" role="group" aria-label={label}>
+      {accounts.map((account) => {
+        const selected = account.id === value;
+        return (
+          <button
+            key={account.id}
+            type="button"
+            disabled={account.id === disabledId}
+            onClick={() => onChange(account.id)}
+            aria-pressed={selected}
+            className={cn(
+              "press flex h-8 items-center gap-1.5 rounded-full pr-3 pl-1 text-[12.5px] disabled:opacity-30",
+              selected ? "bg-white text-[#170905]" : "bg-white/7 text-white/75 hover:text-white",
+            )}
+          >
+            <AccountIcon account={account} className="size-6" iconClassName="size-3.5" />
+            <span className="max-w-24 truncate">{account.name}</span>
+            <span className={cn("text-[11px] tabular-nums", selected ? "text-[#170905]/50" : "text-white/40")}>
+              {(balances[account.id] ?? 0) < 0 && "−"}
+              {formatCurrency(balances[account.id] ?? 0)}
+            </span>
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -139,71 +130,100 @@ export function TransferDialog({
     onOpenChange(false);
   }
 
+  const from = accounts.find((a) => a.id === fromId);
+  const to = accounts.find((a) => a.id === toId);
+  const value = Number(amount) || 0;
+  const fromAfter = from ? (balances[from.id] ?? 0) - value : 0;
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Transfer</DialogTitle>
-          <DialogDescription>
-            Move money between accounts. It isn’t counted as income or spending.
-          </DialogDescription>
-        </DialogHeader>
-
-        <div className="flex min-w-0 flex-col gap-4">
-          <AccountChips
-            label="From"
-            accounts={accounts}
-            balances={balances}
-            value={fromId}
-            onChange={handleFrom}
-          />
-          <ArrowDown className="mx-auto size-4 text-white/40" aria-hidden />
-          <AccountChips
-            label="To"
-            accounts={accounts}
-            balances={balances}
-            value={toId}
-            disabledId={fromId}
-            onChange={setToId}
+      <DialogContent glass>
+        <form
+          className="flex min-w-0 flex-col gap-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            handleSubmit();
+          }}
+        >
+          <FormHeader
+            icon={<ArrowLeftRight />}
+            title="Transfer"
+            hint="Moves money between accounts; not income or spending"
           />
 
-          <Input
-            value={amount}
-            inputMode="decimal"
-            placeholder="Amount, ৳"
-            aria-label="Amount"
-            className="text-lg tabular-nums"
-            onChange={(event) => setAmount(event.target.value.replace(/[^0-9.]/g, ""))}
-          />
-
-          <div className="grid grid-cols-[auto_1fr] gap-2">
-            <Input
-              type="date"
-              value={date}
-              max={today}
-              aria-label="Date"
-              onChange={(event) => setDate(event.target.value)}
-              className="w-auto [color-scheme:dark]"
+          <FormAmount
+            caption={
+              from && to
+                ? `${from.name} → ${to.name}${value > 0 ? ` · ${from.name} ${fromAfter < 0 ? "−" : ""}${formatCurrency(fromAfter)} after` : ""}`
+                : undefined
+            }
+          >
+            <AmountInput
+              variant="ember"
+              value={amount}
+              onChange={setAmount}
+              onSubmit={handleSubmit}
+              label="Amount"
+              autoFocus
+              className="text-[3rem]/none font-light tracking-[-0.035em]"
             />
-            <Input
-              value={note}
-              maxLength={MAX_NOTE_LENGTH}
-              placeholder="Note (optional)"
-              aria-label="Note"
-              onChange={(event) => setNote(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") handleSubmit();
-              }}
-            />
-          </div>
-        </div>
+          </FormAmount>
 
-        <DialogFooter className="flex-col sm:flex-row-reverse">
-          <Button size="lg" onClick={handleSubmit}>
-            Transfer
-          </Button>
-          <DialogClose render={<Button variant="outline" size="lg" />}>Cancel</DialogClose>
-        </DialogFooter>
+          <FormGroup>
+            <FormRow
+              label="From"
+              below={<AccountChips label="From" accounts={accounts} balances={balances} value={fromId} onChange={handleFrom} />}
+            >
+              {from?.name}
+            </FormRow>
+            <FormRow
+              label="To"
+              below={
+                <AccountChips
+                  label="To"
+                  accounts={accounts}
+                  balances={balances}
+                  value={toId}
+                  disabledId={fromId}
+                  onChange={setToId}
+                />
+              }
+            >
+              {to?.name}
+            </FormRow>
+          </FormGroup>
+
+          <FormGroup>
+            {/* A friendly label, with the real date input laid invisibly over it. */}
+            <FormRow label="Date" htmlFor="transfer-date">
+              <span className="relative flex items-center gap-1.5">
+                <CalendarDays className="size-4 text-white/40" />
+                {date === today
+                  ? "Today"
+                  : new Date(`${date}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
+                <input
+                  id="transfer-date"
+                  type="date"
+                  value={date}
+                  max={today}
+                  onChange={(event) => event.target.value && setDate(event.target.value)}
+                  className="absolute inset-0 size-full cursor-pointer appearance-none opacity-0 [color-scheme:dark]"
+                />
+              </span>
+            </FormRow>
+            <FormRow label="Note" htmlFor="transfer-note">
+              <FormRowInput
+                id="transfer-note"
+                value={note}
+                maxLength={MAX_NOTE_LENGTH}
+                placeholder="Optional"
+                onChange={(event) => setNote(event.target.value)}
+              />
+            </FormRow>
+          </FormGroup>
+
+          <FormSubmit>Transfer</FormSubmit>
+        </form>
       </DialogContent>
     </Dialog>
   );
