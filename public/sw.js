@@ -1,5 +1,5 @@
 /*
- * Pulse service worker: lets the installed app open with no signal.
+ * Flow service worker: lets the installed app open with no signal.
  *
  * - Page loads: network first (so you always get the latest version), with a
  *   copy kept; offline, the last copy of that page is served, or Home.
@@ -11,7 +11,7 @@
  *
  * Bump VERSION to drop old caches after a change to this file.
  */
-const VERSION = "v1";
+const VERSION = "v2";
 const PAGES = `pulse-pages-${VERSION}`;
 const ASSETS = `pulse-assets-${VERSION}`;
 

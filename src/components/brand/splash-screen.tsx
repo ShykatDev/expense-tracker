@@ -11,7 +11,7 @@ const MIN_VISIBLE_MS = 1100;
 const FADE_MS = 450;
 
 /**
- * The launch screen: the Pulse mark with its bars pulsing, the name and a
+ * The launch screen: the Flow mark with its streams drawing, the name and a
  * tagline, on the hero's navy gradient.
  *
  * It is server-rendered as part of the page, so it covers the very first
@@ -50,7 +50,7 @@ export function SplashScreen() {
     <div
       role="status"
       aria-live="polite"
-      aria-label="Loading Pulse"
+      aria-label="Loading Flow"
       className={cn(
         // touch-none stops a swipe on the splash from scrolling the page behind it.
         "fixed inset-0 z-[100] flex touch-none flex-col items-center justify-center overscroll-none transition-opacity ease-out",
@@ -74,7 +74,7 @@ export function SplashScreen() {
           className="size-24 rounded-[1.6rem] shadow-[0_20px_60px_-15px_rgba(232,96,42,0.55)] animate-in fade-in zoom-in-90 duration-700"
         />
         <p className="mt-6 text-3xl font-light tracking-[-0.03em] text-white animate-in fade-in slide-in-from-bottom-2 duration-700 fill-mode-both [animation-delay:150ms]">
-          Pulse
+          Flow
         </p>
         <p className="mt-1.5 text-sm text-white/55 animate-in fade-in slide-in-from-bottom-2 duration-700 fill-mode-both [animation-delay:300ms]">
           Your money, at a glance

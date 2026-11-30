@@ -4,6 +4,7 @@ import { CategoriesProvider } from "@/components/categories/categories-provider"
 import { TransactionsProvider } from "@/components/dashboard/transactions-provider";
 import { GoalsProvider } from "@/components/goals/goals-provider";
 import { RecurringProvider } from "@/components/recurring/recurring-provider";
+import { RetiredCategoryMigration } from "@/components/categories/retired-category-migration";
 import { TargetsProvider } from "@/components/targets/targets-provider";
 import { AppToaster } from "@/components/brand/app-toaster";
 import { InstallPromptCapture } from "@/lib/install-prompt";
@@ -43,10 +44,10 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Pulse",
+  title: "Flow",
   description: "Track your income and spending at a glance.",
   appleWebApp: {
-    title: "Pulse",
+    title: "Flow",
     statusBarStyle: "black-translucent",
   },
 };
@@ -92,7 +93,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             <AccountsProvider remote={remote}>
               <TargetsProvider remote={remote}>
                 <GoalsProvider remote={remote}>
-                  <RecurringProvider remote={remote}>{children}</RecurringProvider>
+                  <RecurringProvider remote={remote}>
+                    <RetiredCategoryMigration />
+                    {children}
+                  </RecurringProvider>
                 </GoalsProvider>
               </TargetsProvider>
             </AccountsProvider>

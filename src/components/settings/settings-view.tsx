@@ -160,7 +160,7 @@ export function SettingsView({
         hero={
           <AppHero
             eyebrow="Settings"
-            title="Pulse"
+            title="Flow"
             body={
               <div className="flex flex-col items-center">
                 <ProfileHeroBody authEnabled={authEnabled} synced={synced} />
@@ -220,7 +220,7 @@ export function SettingsView({
               </SettingsList>
             </SheetSection>
 
-            <SheetSection title="App" subtitle="How Pulse feels on this device">
+            <SheetSection title="App" subtitle="How Flow feels on this device">
               <SettingsList>
                 <label className="cursor-pointer">
                   <SettingsRow
@@ -233,7 +233,7 @@ export function SettingsView({
                 <SettingsRow
                   icon={Smartphone}
                   label="Install app"
-                  description="Add Pulse to your home screen"
+                  description="Add Flow to your home screen"
                   onClick={() => setInstallOpen(true)}
                 />
                 <SettingsRow

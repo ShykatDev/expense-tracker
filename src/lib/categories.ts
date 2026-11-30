@@ -5,6 +5,7 @@ import {
 import {
   EXPENSE_CATEGORIES,
   INCOME_CATEGORIES,
+  RETIRED_CATEGORIES,
   type CustomCategory,
   type ResolvedCategory,
   type TransactionType,
@@ -12,15 +13,21 @@ import {
 
 /** Built-in category key -> icon registry key. */
 export const BUILTIN_ICON_KEYS: Record<string, string> = {
-  emi: "landmark",
-  "credit-card": "credit-card",
+  food: "utensils",
+  groceries: "shopping-cart",
+  transport: "car",
   "house-rent": "home",
-  grocery: "shopping-cart",
-  wifi: "wifi",
-  electricity: "zap",
-  "bike-fuel": "fuel",
-  "pocket-money": "wallet",
+  bills: "receipt",
+  "mobile-internet": "smartphone",
+  shopping: "shirt",
+  health: "heart-pulse",
+  education: "graduation-cap",
+  entertainment: "film",
+  travel: "plane",
+  "gifts-donations": "gift",
+  "loan-emi": "landmark",
   salary: "banknote",
+  business: "briefcase",
   freelance: "wallet",
   investment: "trending-up",
   gift: "gift",
@@ -104,4 +111,38 @@ export function resolveCategoryIcon(
   if (custom) return getCategoryIconByKey(custom.iconKey);
 
   return getCategoryIconByKey(DEFAULT_CATEGORY_ICON);
+}
+
+/**
+ * Retired built-ins (see RETIRED_CATEGORIES) that this person still uses —
+ * an entry or recurring rule with the label, or a budget on the key — and
+ * doesn't already have as a custom category or a current built-in.
+ */
+export function retiredCategoriesInUse({
+  transactions,
+  rules,
+  targetKeys,
+  customCategories,
+}: {
+  transactions: { type: TransactionType; category: string }[];
+  rules: { type: TransactionType; category: string }[];
+  targetKeys: string[];
+  customCategories: Record<TransactionType, CustomCategory[]>;
+}) {
+  const usedLabels = new Set(
+    [...transactions, ...rules].map((entry) => `${entry.type}:${entry.category}`),
+  );
+  const usedKeys = new Set(targetKeys);
+
+  return RETIRED_CATEGORIES.filter((retired) => {
+    const used =
+      usedLabels.has(`${retired.type}:${retired.label}`) || usedKeys.has(retired.key);
+    if (!used) return false;
+    const taken = (option: { key: string; label: string }) =>
+      option.key === retired.key || option.label === retired.label;
+    return (
+      !customCategories[retired.type].some(taken) &&
+      !getBuiltinCategories(retired.type).some(taken)
+    );
+  });
 }

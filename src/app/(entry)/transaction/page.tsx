@@ -12,7 +12,7 @@ export const viewport: Viewport = {
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Add transaction · Pulse",
+  title: "Add transaction · Flow",
 };
 
 export default function TransactionPage() {

@@ -2,17 +2,17 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-/** The mark's line: a dip and a climb to a high point, like the spending chart. */
-export const PULSE_PATH = "M11 40 C17 40 19 30 25 30 C31 30 32 42 38 42 C44 42 45 23 50 22";
+/** The mark's two streams: a bright current over a fainter one, like money moving. */
+export const FLOW_PATH_TOP = "M12 27 C18 21 24 21 30 27 C36 33 42 33 48 27 L52 23";
+export const FLOW_PATH_BOTTOM = "M12 40 C18 34 24 34 30 40 C36 46 42 46 48 40 L52 36";
 
 /**
- * The Pulse app icon as inline SVG — the same drawing as `app/icon.svg`: a
- * smooth line rising to a ringed point (the dashboard chart's own shape) on
- * the hero's navy tile.
+ * The Flow app icon as inline SVG — the same drawing as `app/icon.svg`: two
+ * flowing streams on the hero's ember tile.
  *
- * With `animated`, the line draws itself on a loop and the point gently
- * pulses (see `.pulse-line` / `.pulse-dot` in globals.css) — the launch
- * screen shows this while data loads.
+ * With `animated`, the streams draw themselves on a loop, the fainter one a
+ * beat behind (see `.flow-line` in globals.css) — the launch screen shows
+ * this while data loads.
  */
 export function AppLogo({
   className,
@@ -39,12 +39,12 @@ export function AppLogo({
           cy="0"
           r="1"
           gradientUnits="userSpaceOnUse"
-          gradientTransform="translate(50 18) rotate(90) scale(30)"
+          gradientTransform="translate(46 20) rotate(90) scale(30)"
         >
           <stop offset="0" stopColor="#e8602a" stopOpacity="0.55" />
           <stop offset="1" stopColor="#e8602a" stopOpacity="0" />
         </radialGradient>
-        <linearGradient id={`${id}-line`} x1="10" y1="0" x2="52" y2="0" gradientUnits="userSpaceOnUse">
+        <linearGradient id={`${id}-line`} x1="10" y1="0" x2="54" y2="0" gradientUnits="userSpaceOnUse">
           <stop offset="0" stopColor="#ffffff" stopOpacity="0.45" />
           <stop offset="1" stopColor="#ffc2a3" />
         </linearGradient>
@@ -52,48 +52,56 @@ export function AppLogo({
       <rect width="64" height="64" rx="15" fill={`url(#${id}-bg)`} />
       <rect width="64" height="64" rx="15" fill={`url(#${id}-glow)`} />
       <path
-        d={PULSE_PATH}
+        d={FLOW_PATH_TOP}
         pathLength={100}
         stroke={`url(#${id}-line)`}
         strokeWidth="5"
         strokeLinecap="round"
         strokeLinejoin="round"
-        className={animated ? "pulse-line" : undefined}
+        className={animated ? "flow-line" : undefined}
       />
-      <circle
-        cx="50"
-        cy="22"
-        r="5.5"
-        fill="#5a1a0a"
-        stroke="#ffe2d1"
-        strokeWidth="3"
-        className={animated ? "pulse-dot" : undefined}
+      <path
+        d={FLOW_PATH_BOTTOM}
+        pathLength={100}
+        stroke="#ffc2a3"
+        strokeOpacity="0.4"
+        strokeWidth="5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className={animated ? "flow-line flow-line-late" : undefined}
       />
     </svg>
   );
 }
 
 /**
- * The minimal Pulse mark for the page header: just the line and its ringed
- * point, in the current text colour, with no tile.
+ * The minimal Flow mark for the page header: just the two streams, in the
+ * current text colour, with no tile.
  */
 export function AppMark({ className }: { className?: string }) {
   return (
     <svg
-      viewBox="8 16 47 30"
+      viewBox="9 17 46 30"
       fill="none"
       aria-hidden="true"
       className={cn("shrink-0", className)}
     >
       <path
-        d={PULSE_PATH}
+        d={FLOW_PATH_TOP}
         stroke="currentColor"
-        strokeOpacity="0.75"
+        strokeOpacity="0.85"
         strokeWidth="4.5"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <circle cx="50" cy="22" r="4.75" fill="#5a1a0a" stroke="currentColor" strokeWidth="3" />
+      <path
+        d={FLOW_PATH_BOTTOM}
+        stroke="currentColor"
+        strokeOpacity="0.4"
+        strokeWidth="4.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }

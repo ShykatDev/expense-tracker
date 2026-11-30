@@ -1,18 +1,24 @@
 import {
   Activity,
   Banknote,
-  CreditCard,
+  Briefcase,
+  Car,
+  Film,
   Flame,
-  Fuel,
   Gift,
+  GraduationCap,
+  HeartPulse,
   Home,
   Landmark,
   PiggyBank,
+  Plane,
+  Receipt,
+  Shirt,
   ShoppingCart,
+  Smartphone,
   TrendingUp,
+  Utensils,
   Wallet,
-  Wifi,
-  Zap,
   type LucideIcon,
 } from "lucide-react";
 
@@ -86,23 +92,56 @@ export interface ResolvedCategory {
   id?: string;
 }
 
+/**
+ * The built-in categories everyone starts with. Keep each key and label
+ * stable once shipped: transactions and recurring rules store the label,
+ * targets and the hidden list store the key. To drop one, move it to
+ * RETIRED_CATEGORIES instead of deleting it, so people who used it keep it.
+ */
 export const EXPENSE_CATEGORIES: CategoryOption[] = [
-  { key: "emi", label: "EMI", icon: Landmark },
-  { key: "credit-card", label: "Credit Card Bill", icon: CreditCard },
+  { key: "food", label: "Food & Dining", icon: Utensils },
+  { key: "groceries", label: "Groceries", icon: ShoppingCart },
+  { key: "transport", label: "Transport", icon: Car },
   { key: "house-rent", label: "House Rent", icon: Home },
-  { key: "grocery", label: "Grocery & Food", icon: ShoppingCart },
-  { key: "wifi", label: "WiFi", icon: Wifi },
-  { key: "electricity", label: "Electricity", icon: Zap },
-  { key: "bike-fuel", label: "Bike Fuel", icon: Fuel },
-  { key: "pocket-money", label: "Pocket Money", icon: Wallet },
+  { key: "bills", label: "Bills & Utilities", icon: Receipt },
+  { key: "mobile-internet", label: "Mobile & Internet", icon: Smartphone },
+  { key: "shopping", label: "Shopping", icon: Shirt },
+  { key: "health", label: "Health", icon: HeartPulse },
+  { key: "education", label: "Education", icon: GraduationCap },
+  { key: "entertainment", label: "Entertainment", icon: Film },
+  { key: "travel", label: "Travel", icon: Plane },
+  { key: "gifts-donations", label: "Gifts & Donations", icon: Gift },
+  { key: "loan-emi", label: "Loan & EMI", icon: Landmark },
 ];
 
 export const INCOME_CATEGORIES: CategoryOption[] = [
   { key: "salary", label: "Salary", icon: Banknote },
+  { key: "business", label: "Business", icon: Briefcase },
   { key: "freelance", label: "Freelance", icon: Wallet },
-  // { key: "business", label: "Business", icon: Building2 },
   { key: "investment", label: "Investment", icon: TrendingUp },
   { key: "gift", label: "Gift", icon: Gift },
+];
+
+/**
+ * Built-ins from before the public release. New people never see them;
+ * anyone whose entries, recurring rules or budgets still use one gets it
+ * back as a custom category with the same key, label and icon (see
+ * RetiredCategoryMigration), so their history, budgets and hidden flags
+ * keep working and they can rename or delete it like any custom category.
+ */
+export const RETIRED_CATEGORIES: {
+  type: TransactionType;
+  key: string;
+  label: string;
+  iconKey: string;
+}[] = [
+  { type: "expense", key: "emi", label: "EMI", iconKey: "landmark" },
+  { type: "expense", key: "credit-card", label: "Credit Card Bill", iconKey: "credit-card" },
+  { type: "expense", key: "grocery", label: "Grocery & Food", iconKey: "shopping-cart" },
+  { type: "expense", key: "wifi", label: "WiFi", iconKey: "wifi" },
+  { type: "expense", key: "electricity", label: "Electricity", iconKey: "zap" },
+  { type: "expense", key: "bike-fuel", label: "Bike Fuel", iconKey: "fuel" },
+  { type: "expense", key: "pocket-money", label: "Pocket Money", iconKey: "wallet" },
 ];
 
 export const OTHER_CATEGORY_LABEL = "Other";

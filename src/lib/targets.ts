@@ -2,7 +2,7 @@
  * A spending limit for one expense category in one month.
  *
  * The category is referenced by its immutable `key` (a built-in key like
- * "grocery", or "custom-<id>"), so the target survives a rename. The label
+ * "groceries", or "custom-<id>"), so the target survives a rename. The label
  * is cached as well because transactions store the category as a mutable
  * label string, and the label is what spending is matched against.
  */

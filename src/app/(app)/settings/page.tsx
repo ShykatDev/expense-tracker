@@ -4,7 +4,7 @@ import { isRemoteData } from "@/server/data-mode";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Settings · Pulse",
+  title: "Settings · Flow",
 };
 
 export default async function SettingsPage() {

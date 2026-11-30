@@ -92,7 +92,7 @@ export function SignInView() {
         <span className="flex size-16 items-center justify-center rounded-3xl bg-white/10 ring-1 ring-white/15">
           <AppMark className="size-9 text-white" />
         </span>
-        <h1 className="mt-6 text-4xl font-light tracking-[-0.03em] text-white">Pulse</h1>
+        <h1 className="mt-6 text-4xl font-light tracking-[-0.03em] text-white">Flow</h1>
         <p className="mt-2 max-w-64 text-sm leading-relaxed text-white/60">
           Your income, spending and goals — at a glance.
         </p>
@@ -133,14 +133,14 @@ export function SignInView() {
           Skip for now
         </button>
         <p className="text-center text-[11px] leading-relaxed text-white/40">
-          Pulse only uses your name, email and photo from Google to identify you.
+          Flow only uses your name, email and photo from Google to identify you.
         </p>
       </div>
 
       <Dialog open={confirmSkip} onOpenChange={(open) => !skipping && setConfirmSkip(open)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Use Pulse without an account?</DialogTitle>
+            <DialogTitle>Use Flow without an account?</DialogTitle>
             <DialogDescription>
               You can start tracking right away. Here’s what to know first.
             </DialogDescription>

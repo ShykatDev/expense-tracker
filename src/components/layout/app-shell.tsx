@@ -63,7 +63,7 @@ export function AppHero({
           <div
             className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white/10 ring-1 ring-white/14"
             role="img"
-            aria-label="Pulse"
+            aria-label="Flow"
           >
             <AppMark className="size-6 text-white" />
           </div>

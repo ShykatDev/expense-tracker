@@ -14,6 +14,12 @@ export interface NewCustomCategory {
   type: TransactionType;
   label: string;
   iconKey: string;
+  /**
+   * Only for bringing back a retired built-in, which keeps its old key so
+   * budgets and hidden flags stored under it still match. New categories
+   * get a key derived from their id.
+   */
+  key?: string;
 }
 
 export interface CustomCategoryPatch {
@@ -82,11 +88,11 @@ export function sanitizeHiddenCategories(parsed: unknown): HiddenCategories {
 }
 
 /** A new custom category with a client-generated id and a key derived from it. */
-export function createCustomCategory({ type, label, iconKey }: NewCustomCategory): CustomCategory {
+export function createCustomCategory({ type, label, iconKey, key }: NewCustomCategory): CustomCategory {
   const id = createId();
   return {
     id,
-    key: `custom-${id}`,
+    key: key ?? `custom-${id}`,
     type,
     label: label.trim(),
     iconKey: normalizeIconKey(iconKey),

@@ -250,7 +250,7 @@ export function applySavedTransaction(
   return replaced ? next : [...next, saved];
 }
 
-/** Toast copy for a crossing, e.g. "Grocery & Food is at 92% of ৳10,000". */
+/** Toast copy for a crossing, e.g. "Groceries is at 92% of ৳10,000". */
 export function formatBudgetCrossing(crossing: BudgetCrossing) {
   const { categoryLabel, percent, cap, spent, threshold } = crossing;
   if (threshold === 100) {

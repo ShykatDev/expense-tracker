@@ -1,6 +1,6 @@
-# Pulse — Expense Tracker
+# Flow — Expense Tracker
 
-Pulse is a personal finance app for your phone. It tracks income and spending across your accounts (Cash, bKash, banks), sets monthly spending limits per category, handles recurring bills and salary, and shows how close your savings are to the things you want to buy.
+Flow is a personal finance app for your phone. It tracks income and spending across your accounts (Cash, bKash, banks), sets monthly spending limits per category, handles recurring bills and salary, and shows how close your savings are to the things you want to buy.
 
 It's a web app you install on your home screen (PWA). **Sign in with Google** and your data syncs across your devices, and it keeps working **offline**. Or **skip sign-in** and keep everything on the device.
 

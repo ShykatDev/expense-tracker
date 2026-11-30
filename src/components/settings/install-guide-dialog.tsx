@@ -75,7 +75,7 @@ const IOS_STEPS: GuideStep[] = [
         Tap <Strong>Add</Strong>
       </>
     ),
-    detail: "Pulse appears on your home screen and opens full screen.",
+    detail: "Flow appears on your home screen and opens full screen.",
   },
 ];
 
@@ -108,7 +108,7 @@ const ANDROID_STEPS: GuideStep[] = [
         Tap <Strong>Install</Strong>
       </>
     ),
-    detail: "Pulse appears in your app drawer and on the home screen.",
+    detail: "Flow appears in your app drawer and on the home screen.",
   },
 ];
 
@@ -117,7 +117,7 @@ function Strong({ children }: { children: React.ReactNode }) {
 }
 
 /**
- * How to install Pulse as an app, with iPhone and Android tabs. It opens on
+ * How to install Flow as an app, with iPhone and Android tabs. It opens on
  * the tab for the current device. Where Chrome offers it, a one-tap
  * "Install" button skips the manual steps; Safari has no such API, so iPhone
  * always follows the Share-sheet steps.
@@ -139,7 +139,7 @@ export function InstallGuideDialog({
   async function handleInstall() {
     const accepted = await promptInstall();
     if (accepted) {
-      toast.success("Pulse is installing");
+      toast.success("Flow is installing");
       onOpenChange(false);
     }
   }
@@ -148,7 +148,7 @@ export function InstallGuideDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Install Pulse</DialogTitle>
+          <DialogTitle>Install Flow</DialogTitle>
           <DialogDescription>
             Add it to your home screen. It opens full screen like a normal app, without the
             browser bars.

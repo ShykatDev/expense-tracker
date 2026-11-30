@@ -6,8 +6,8 @@ const THEME_COLOR = "#0b0403"
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "Pulse",
-    short_name: "Pulse",
+    name: "Flow",
+    short_name: "Flow",
     description: "Track your income and spending at a glance.",
     start_url: "/",
     scope: "/",

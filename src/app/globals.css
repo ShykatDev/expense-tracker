@@ -228,10 +228,11 @@
   }
 }
 /*
- * Launch screen: the logo's line draws itself and the point pulses, on a
- * loop. The path uses pathLength=100, so the dash maths is size-independent.
+ * Launch screen: the logo's two streams draw themselves on a loop, the
+ * fainter one a beat behind. The paths use pathLength=100, so the dash maths
+ * is size-independent.
  */
-@keyframes pulse-line {
+@keyframes flow-line {
   0% {
     stroke-dashoffset: 100;
   }
@@ -244,32 +245,13 @@
   }
 }
 
-.pulse-line {
+.flow-line {
   stroke-dasharray: 100;
-  animation: pulse-line 1.8s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+  animation: flow-line 1.8s cubic-bezier(0.65, 0, 0.35, 1) infinite;
 }
 
-@keyframes pulse-dot {
-  0%,
-  45% {
-    transform: scale(0.6);
-    opacity: 0.4;
-  }
-  60% {
-    transform: scale(1.15);
-    opacity: 1;
-  }
-  75%,
-  100% {
-    transform: scale(1);
-    opacity: 1;
-  }
-}
-
-.pulse-dot {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: pulse-dot 1.8s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+.flow-line-late {
+  animation-delay: 0.18s;
 }
 
 /* Launch screen: an indeterminate progress sliver. */
@@ -287,8 +269,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pulse-line,
-  .pulse-dot,
+  .flow-line,
   .splash-progress {
     animation: none;
   }
