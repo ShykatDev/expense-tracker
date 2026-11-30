@@ -5,8 +5,10 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 /*
- * The moving backdrop behind every page's hero: dark ember silk drifting
- * very gently, lit by a warm glow from the top right.
+ * The moving backdrop behind every page's hero, in one of two looks: dark
+ * ember silk drifting very gently (`silk`), or a slow refracted current with
+ * caustics and glints (`water`). Both are lit by a warm glow from the top
+ * right.
  *
  * Cost is kept low for iPhone, where heavier motion felt laggy before:
  *  - One WebGL context for the whole app renders a tiny frame (SRC_W wide)
@@ -34,7 +36,7 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-uniform vec2 r; uniform float t;
+uniform vec2 r; uniform float t; uniform float m;
 float h(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);
   return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
@@ -49,9 +51,7 @@ float HS(vec2 p,float tt){
   float ripple=.5+.5*sin(dot(p,W)*2.4-tt*.25+q.x*4.);
   return folds*.86+ripple*.12;
 }
-void main(){
-  vec2 uv=gl_FragCoord.xy/r;
-  float asp=r.x/r.y;
+vec3 silk(vec2 uv,float asp){
   vec2 p=uv*vec2(asp,1.)*1.7;
   float e=.012;
   float h0=HS(p,t),hx=HS(p+vec2(e,0.),t),hy=HS(p+vec2(0.,e),t);
@@ -63,7 +63,45 @@ void main(){
   float rim=pow(1.-nrm.z,2.2);
   vec3 albedo=mix(vec3(.045,.012,.007),vec3(.30,.075,.028),smoothstep(.25,.85,h0));
   vec3 c=albedo*(.08+1.1*diff*diff)+vec3(1.,.58,.36)*spec*.5+vec3(.95,.3,.09)*rim*.32;
-  c*=.7;
+  return c*.7;
+}
+// Water: a slow current stretched along the diagonal, bent by a slower
+// field. Used as the surface and, larger and slower, as the depth below.
+const vec2 N=vec2(.497,-.868);
+float stream(vec2 P,float tt){
+  float s=tt*.018;
+  P+=(vec2(fbm(P*.8+vec2(s,0.)),fbm(P*.8+vec2(3.7,-s)))-.5)*.7;
+  vec2 q=vec2(dot(P,W)*.55-tt*.03,dot(P,N)*3.);
+  return fbm(q+(fbm(q*.5+vec2(0.,s))-.5)*1.4);
+}
+vec3 water(vec2 uv,float asp){
+  vec2 P=uv*vec2(asp,1.);
+  float e=.012;
+  float h0=stream(P,t),hx=stream(P+vec2(e,0.),t),hy=stream(P+vec2(0.,e),t);
+  // Fine ripples on top of the current give the surface its texture.
+  float rp=fbm(P*7.+vec2(t*.05,-t*.04))-.5;
+  vec3 nrm=normalize(vec3(vec2(h0-hx,h0-hy)/e*.8+vec2(rp,-rp)*.35,1.));
+  // The depth, refracted through the surface.
+  vec2 D=P*.7+nrm.xy*.14;
+  float d=stream(D+vec2(7.3,2.1),t*.6);
+  vec3 c=mix(vec3(.014,.005,.003),vec3(.17,.046,.019),smoothstep(.25,.85,d));
+  // Caustics: two crossing layers make the net of light on a pool floor.
+  float c1=fbm(D*2.6+vec2(t*.02,-t*.015)+nrm.xy*.6);
+  float c2=fbm(D*3.4+vec2(-t*.017,t*.012)+3.1);
+  float caus=pow(1.-abs(sin(c1*9.)),7.)+pow(1.-abs(sin(c2*8.)),7.)*.6;
+  c+=vec3(.78,.3,.1)*caus*.2*smoothstep(.15,.8,d);
+  // The surface streams, half transparent over the depth.
+  c=mix(c,vec3(.20,.058,.024),smoothstep(.45,.9,h0)*.35);
+  // A warm reflection where the surface tilts, and sharp glints.
+  c+=vec3(.55,.2,.07)*pow(1.-nrm.z,1.2)*.35;
+  vec3 L=normalize(vec3(.6,.7,.8)),Hv=normalize(L+vec3(0.,0.,1.));
+  c+=vec3(1.,.74,.52)*pow(max(dot(nrm,Hv),0.),48.)*.6;
+  return c;
+}
+void main(){
+  vec2 uv=gl_FragCoord.xy/r;
+  float asp=r.x/r.y;
+  vec3 c=m<.5?silk(uv,asp):water(uv,asp);
   // The glow from the top right corner, breathing about every 12s.
   vec2 dv=(uv-vec2(1.,1.))*vec2(asp,1.);
   float d=length(dv);
@@ -79,16 +117,20 @@ void main(){
 
 type Frost = { canvas: HTMLCanvasElement; source: HTMLCanvasElement };
 
+/** Which look a hero's backdrop uses. One page is on screen at a time. */
+export type BackdropVariant = "silk" | "water";
+
 /** The single renderer every backdrop shares. Created on first use. */
 const renderer = (() => {
   let gl: WebGLRenderingContext | null = null;
   let source: HTMLCanvasElement | null = null;
   let uT: WebGLUniformLocation | null = null;
+  let uM: WebGLUniformLocation | null = null;
   let failed = false;
   let frame = 0;
   let last = 0;
   const startedAt = typeof performance === "undefined" ? 0 : performance.now() - 40_000;
-  const targets = new Set<HTMLCanvasElement>();
+  const targets = new Map<HTMLCanvasElement, BackdropVariant>();
   const visible = new Set<HTMLCanvasElement>();
   const frosts = new Set<Frost>();
   let observer: IntersectionObserver | null = null;
@@ -123,6 +165,7 @@ const renderer = (() => {
     gl.viewport(0, 0, SRC_W, SRC_H);
     gl.uniform2f(gl.getUniformLocation(program, "r"), SRC_W, SRC_H);
     uT = gl.getUniformLocation(program, "t");
+    uM = gl.getUniformLocation(program, "m");
     observer = new IntersectionObserver((entries) => {
       for (const entry of entries) {
         const canvas = entry.target as HTMLCanvasElement;
@@ -137,9 +180,17 @@ const renderer = (() => {
 
   function draw(now: number) {
     if (!gl || !source) return;
+    // The look of whichever hero is on screen (the first one otherwise).
+    let variant: BackdropVariant | undefined;
+    for (const canvas of visible) {
+      variant = targets.get(canvas);
+      if (variant) break;
+    }
+    variant ??= targets.values().next().value ?? "silk";
     gl.uniform1f(uT, (now - startedAt) / 1000);
+    gl.uniform1f(uM, variant === "water" ? 1 : 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-    for (const canvas of targets) {
+    for (const canvas of targets.keys()) {
       canvas.getContext("2d")?.drawImage(source, 0, 0, canvas.width, canvas.height);
     }
     for (const frost of frosts) paintFrost(frost);
@@ -188,11 +239,11 @@ const renderer = (() => {
   }
 
   return {
-    add(canvas: HTMLCanvasElement) {
+    add(canvas: HTMLCanvasElement, variant: BackdropVariant) {
       if (!init()) return false;
       canvas.width = SRC_W;
       canvas.height = Math.round(SRC_W * (canvas.clientHeight / Math.max(1, canvas.clientWidth))) || SRC_H;
-      targets.add(canvas);
+      targets.set(canvas, variant);
       // Visible until the observer says otherwise, so the first frame shows.
       visible.add(canvas);
       observer?.observe(canvas);
@@ -219,14 +270,21 @@ const renderer = (() => {
  * The hero's moving ground: the shader canvas plus a faint film grain.
  * Place it as the first child of a `relative isolate overflow-hidden` box.
  */
-export function HeroBackdrop({ className }: { className?: string }) {
+export function HeroBackdrop({
+  className,
+  variant = "silk",
+}: {
+  className?: string;
+  /** "silk" (lit folds) or "water" (refracted current with caustics). */
+  variant?: BackdropVariant;
+}) {
   const ref = React.useRef<HTMLCanvasElement>(null);
 
   React.useEffect(() => {
     const canvas = ref.current;
-    if (!canvas || !renderer.add(canvas)) return;
+    if (!canvas || !renderer.add(canvas, variant)) return;
     return () => renderer.remove(canvas);
-  }, []);
+  }, [variant]);
 
   return (
     <>
@@ -236,7 +294,14 @@ export function HeroBackdrop({ className }: { className?: string }) {
         aria-hidden="true"
         className={cn("pointer-events-none absolute inset-0 -z-10 block size-full", className)}
       />
-      <div aria-hidden="true" className="film-grain pointer-events-none absolute inset-0 -z-10" />
+      {/* Water gets a heavier grain: it reads more like real footage. */}
+      <div
+        aria-hidden="true"
+        className={cn(
+          "film-grain pointer-events-none absolute inset-0 -z-10",
+          variant === "water" && "film-grain-strong",
+        )}
+      />
     </>
   );
 }

@@ -6,7 +6,7 @@ import * as React from "react";
 import { AppMark } from "@/components/brand/app-logo";
 import { SyncStatus } from "@/components/layout/sync-status";
 import { MonthPicker } from "@/components/dashboard/navbar";
-import { HeroBackdrop } from "@/components/layout/hero-backdrop";
+import { HeroBackdrop, type BackdropVariant } from "@/components/layout/hero-backdrop";
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { cn } from "@/lib/utils";
 
@@ -28,6 +28,7 @@ export function AppHero({
   eyebrow,
   title,
   body,
+  backdrop = "water",
   children,
 }: {
   /** Small caption above the headline figure, e.g. "Total Savings". */
@@ -43,6 +44,8 @@ export function AppHero({
   title?: string;
   /** Replaces label + value. */
   body?: React.ReactNode;
+  /** The moving background's look. */
+  backdrop?: BackdropVariant;
   /** Supporting content under the body. */
   children?: React.ReactNode;
 }) {
@@ -51,9 +54,9 @@ export function AppHero({
       data-hero-root
       // Top padding = the status-bar inset plus a gap, so the header clears
       // the soft blur iOS draws just below the status bar in standalone mode.
-      className="hero-ground relative isolate overflow-hidden rounded-b-[1.9rem] px-3 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-1.5 shadow-[inset_0_-1px_0_0_rgba(255,200,170,0.10)]"
+      className="hero-ground relative isolate overflow-hidden rounded-b-[1.9rem] border-b border-[#ffc8aa]/16 px-3 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-1.5"
     >
-      <HeroBackdrop />
+      <HeroBackdrop variant={backdrop} />
 
       <header data-hero-header className="relative z-10 flex items-center gap-2.5 px-2">
         <div className="flex min-w-0 flex-1 items-center gap-2.5">

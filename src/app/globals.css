@@ -712,6 +712,10 @@ html:has([data-slot="dialog-content"][data-open]) .reveal-nav {
   background-size: 180px 180px;
 }
 
+.film-grain-strong {
+  opacity: 0.16;
+}
+
 /*
  * Headline figures: thin and large, fading from white to soft peach. The
  * currency sign is quieter so the eye lands on the amount.

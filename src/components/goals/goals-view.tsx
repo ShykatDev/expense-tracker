@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  ArrowUpDown,
   CalendarCheck,
   CalendarClock,
   CalendarDays,
@@ -9,6 +8,7 @@ import {
   ExternalLink,
   Gift,
   Hourglass,
+  MoreHorizontal,
   Pencil,
   PiggyBank,
   RotateCcw,
@@ -18,7 +18,6 @@ import {
 import * as React from "react";
 import { toast } from "@yusufceng1z/ding-react";
 
-import { AffordCheckCard } from "@/components/dashboard/afford-check";
 import { useMonthNav } from "@/components/dashboard/navbar";
 import { useTransactions } from "@/components/dashboard/transactions-provider";
 import { GoalCompleteDialog } from "@/components/goals/goal-complete-dialog";
@@ -30,13 +29,18 @@ import { ExpandableSheet } from "@/components/layout/expandable-sheet";
 import {
   AppHero,
   HeroAmount,
-  RowIconButton,
-  SheetButton,
+  HeroFigure,
+  SheetLink,
   SheetSection,
-  SheetToggle,
 } from "@/components/layout/app-shell";
+import { FrostPanel } from "@/components/layout/hero-backdrop";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -68,13 +72,13 @@ import {
   type GoalCompletionSource,
   type GoalEstimate,
   type GoalHorizon,
+  type SavingsPace,
 } from "@/lib/goals";
 import { computeSavings } from "@/lib/savings";
 import { undoToast } from "@/lib/undo-toast";
 import { haptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
-import { formatCurrency, isWithinDateRange } from "@/lib/transactions";
-import { ProgressBar } from "@/components/ui/progress-bar";
+import { formatCompactNumber, formatCurrency, isWithinDateRange } from "@/lib/transactions";
 
 export function GoalsView() {
   const {
@@ -182,7 +186,6 @@ export function GoalsView() {
   const activeFilter = filterOptions.some((option) => option.value === filter)
     ? filter
     : "all";
-  const showFilters = !showReorder;
   const visibleGroups =
     activeFilter === "all"
       ? horizonGroups
@@ -273,196 +276,227 @@ export function GoalsView() {
     setCompleting(null);
   }
 
+  const filterCounts: Record<GoalFilter, number> = {
+    all: activeCount,
+    short: 0,
+    mid: 0,
+    long: 0,
+    "next-year": 0,
+    done: doneRows.length,
+  };
+  for (const group of horizonGroups) {
+    if (group.value !== "unknown") filterCounts[group.value] = group.rows.length;
+  }
+
   return (
     <>
       <ExpandableSheet
-        hint="Swipe up for your goals"
+        hint="Swipe up for all goals"
         hero={
           <AppHero
-            label="Saved this month"
-            value={<HeroAmount value={savings} />}
+            eyebrow="Saving towards"
+            title={
+              activeCount === 0
+                ? "Your goals"
+                : `${activeCount} ${activeCount === 1 ? "goal" : "goals"}`
+            }
             showMonthPicker
             action={{ label: "Add goal", onClick: openCreate }}
+            body={
+              <div className="flex flex-col items-center">
+                <p className="text-[13px] text-white/70">Saved this month</p>
+                <HeroFigure
+                  className="mt-0.5"
+                  tone={savings > 0 ? "positive" : savings < 0 ? "negative" : undefined}
+                >
+                  <HeroAmount value={savings} />
+                </HeroFigure>
+                <p className="mt-1 text-[13px] text-white/65">
+                  {activeCount === 0
+                    ? "No active goals yet"
+                    : `${fundedCount} of ${activeCount} ${activeCount === 1 ? "goal" : "goals"} ready to buy`}
+                </p>
+              </div>
+            }
           >
-            <p className="mt-1 text-xs text-white/55">
-              {activeCount === 0
-                ? "No active goals"
-                : `${fundedCount} of ${activeCount} active ${activeCount === 1 ? "goal" : "goals"} affordable`}
-            </p>
+            {activeCount > 0 && (
+              <GoalQueueCard rows={activeRows} estimates={estimates} pace={pace} />
+            )}
           </AppHero>
         }
+        peek={() => (
+          <GoalSpotlight
+            rows={activeRows}
+            savings={savings}
+            estimates={estimates}
+            isLoaded={isLoaded}
+            onAdd={openCreate}
+            onComplete={(goal) => setCompleting(goal)}
+          />
+        )}
         details={
-          <>
           <SheetSection
             title="Your goals"
             subtitle={
               showReorder
                 ? "Drag to set priority. Top goals are bought first."
-                : "Progress is measured against this month's savings"
+                : "In priority order · top goals are bought first"
             }
             action={
               canReorder ? (
-                <SheetButton
+                <SheetLink
                   onClick={() => setReordering((prev) => !prev)}
                   aria-pressed={showReorder}
-                  className={cn(showReorder && "bg-white text-black hover:bg-white/90")}
                 >
-                  {showReorder ? <Check /> : <ArrowUpDown />}
                   {showReorder ? "Done" : "Reorder"}
-                </SheetButton>
+                </SheetLink>
               ) : undefined
             }
           >
-          {!isLoaded ? (
-            <Card className="gap-2 py-4">
-              {[0, 1, 2].map((index) => (
-                <div
-                  key={index}
-                  className="h-14 animate-pulse rounded-2xl bg-white/5"
-                />
-              ))}
-            </Card>
-          ) : rows.length === 0 ? (
-            <Card className="items-center justify-center gap-2 px-6 py-10 text-center">
-              <Target className="size-5 text-white/50" />
-              <p className="text-sm font-medium text-white">No goals yet</p>
-              <p className="text-xs text-white/50">
-                Add a goal and see how close your savings are to affording it.
-              </p>
-              <SheetButton className="mt-2" onClick={openCreate}>
-                <Target />
-                Add goal
-              </SheetButton>
-            </Card>
-          ) : (
-            <div className="flex flex-col gap-8">
-              {showReorder ? (
-                <GoalReorderList
-                  goals={activeRows.map((row) => row.goal)}
-                  onReorder={reorderGoals}
-                  renderThumb={(goal) => (
-                    <GoalThumb goal={goal} className="size-full" iconClassName="size-5" />
-                  )}
-                />
-              ) : (
-                <>
-                  {showFilters && (
-                    <div className="overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                      <SheetToggle
-                        label="Filter goals"
-                        compact
-                        value={activeFilter}
-                        options={filterOptions}
-                        onChange={setFilter}
-                        className="w-max"
-                      />
-                    </div>
-                  )}
-                  {activeFilter !== "all" &&
-                    activeFilter !== "done" &&
-                    visibleGroups.length === 0 && (
-                      <Card className="items-center gap-1 px-6 py-8 text-center">
-                        <p className="text-sm font-medium text-white">
-                          No {GOAL_HORIZONS.find((h) => h.value === activeFilter)?.label.toLowerCase()} goals
-                        </p>
-                        <p className="text-xs text-white/50">
-                          Goals you can afford{" "}
-                          {GOAL_HORIZONS.find((h) => h.value === activeFilter)?.hint.toLowerCase()} from
-                          now show up here.
-                        </p>
-                      </Card>
+            {!isLoaded ? (
+              <div className="glass-card flex flex-col gap-2 p-4">
+                {[0, 1, 2].map((index) => (
+                  <div key={index} className="h-14 animate-pulse rounded-2xl bg-white/5" />
+                ))}
+              </div>
+            ) : rows.length === 0 ? (
+              <EmptyGoals onAdd={openCreate} />
+            ) : (
+              <div className="flex flex-col gap-6">
+                {showReorder ? (
+                  <GoalReorderList
+                    goals={activeRows.map((row) => row.goal)}
+                    onReorder={reorderGoals}
+                    renderThumb={(goal) => (
+                      <GoalThumb goal={goal} className="size-full" iconClassName="size-5" />
                     )}
-                  {activeFilter !== "done" &&
-                    visibleGroups.map((group, groupIndex) => (
-                      <div
-                        key={group.value}
-                        className="rise flex flex-col gap-3"
-                        style={{ "--i": groupIndex } as React.CSSProperties}
-                      >
-                        <div className="flex items-baseline gap-2 px-1">
-                          <h3 className="text-xs font-medium text-white/70">{group.label}</h3>
-                          <span className="text-xs text-white/40">{group.hint}</span>
-                          <span className="ml-auto text-xs tabular-nums text-white/40">
-                            {group.rows.length}
-                          </span>
-                        </div>
-                        {group.rows.map((row) => (
-                          <GoalCard
-                            key={row.goal.id}
-                            goal={row.goal}
-                            savings={savings}
-                            funded={row.funded}
-                            progress={row.progress}
-                            estimate={estimates.get(row.goal.id)}
-                            onComplete={() => setCompleting(row.goal)}
-                            onEdit={() => {
-                              setEditing(row.goal);
-                              setDialogOpen(true);
-                              setFormKey((key) => key + 1);
-                            }}
-                            onDelete={() => handleDelete(row.goal)}
-                          />
-                        ))}
-                      </div>
-                    ))}
-                </>
-              )}
+                  />
+                ) : (
+                  <>
+                    {/* Filter chips with counts; empty horizons stay offered
+                        so the row reads the same however goals fall. */}
+                    <div
+                      role="group"
+                      aria-label="Filter goals"
+                      className="-mx-3.5 flex gap-1.5 overflow-x-auto px-3.5 [scrollbar-width:none] sm:-mx-7 sm:px-7 [&::-webkit-scrollbar]:hidden"
+                    >
+                      {filterOptions.map((option) => {
+                        const on = option.value === activeFilter;
+                        return (
+                          <button
+                            key={option.value}
+                            type="button"
+                            aria-pressed={on}
+                            onClick={() => setFilter(option.value)}
+                            className={cn(
+                              "press flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs capitalize",
+                              on
+                                ? "bg-white text-[#170905]"
+                                : "bg-white/5 text-white/60 ring-1 ring-white/6 ring-inset hover:text-white",
+                            )}
+                          >
+                            {option.label}
+                            <span className={cn("text-[11px] tabular-nums", on ? "text-[#170905]/55" : "text-white/35")}>
+                              {filterCounts[option.value]}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
 
-              {showDone && doneRows.length > 0 && (
-                <div className="flex flex-col gap-3">
-                  <h3 className="px-1 text-xs font-medium text-white/50">Completed</h3>
-                  <Card className="gap-0 py-1.5">
-                    {doneRows.map((row) => (
-                      <div key={row.goal.id} className="flex items-center gap-3 px-4 py-2.5">
-                        <button
-                          type="button"
-                          onClick={() => setViewing(row.goal)}
-                          aria-label={`View ${row.goal.label}`}
-                          className="press [--press-to:0.98] -my-1 -ml-2 flex min-w-0 flex-1 items-center gap-3 rounded-2xl py-1 pl-2 text-left hover:bg-white/4 active:bg-white/6"
+                    {activeFilter !== "all" &&
+                      activeFilter !== "done" &&
+                      visibleGroups.length === 0 && (
+                        <div className="glass-card flex flex-col items-center gap-1 px-6 py-8 text-center">
+                          <p className="text-sm text-white">
+                            No {GOAL_HORIZONS.find((h) => h.value === activeFilter)?.label.toLowerCase()} goals
+                          </p>
+                          <p className="text-xs text-white/50">
+                            Goals you can afford{" "}
+                            {GOAL_HORIZONS.find((h) => h.value === activeFilter)?.hint.toLowerCase()} from
+                            now show up here.
+                          </p>
+                        </div>
+                      )}
+
+                    {activeFilter !== "done" &&
+                      visibleGroups.map((group, groupIndex) => (
+                        <div
+                          key={group.value}
+                          className="rise flex flex-col gap-2"
+                          style={{ "--i": groupIndex } as React.CSSProperties}
                         >
-                        <span className="relative flex size-10 shrink-0 items-center justify-center rounded-full bg-white/8 text-white/80">
-                          <GoalThumb goal={row.goal} className="size-10 rounded-full" iconClassName="size-4" />
-                          <span className="absolute -right-0.5 -bottom-0.5 flex size-4 items-center justify-center rounded-full bg-[#f9b48c] text-[#3a1207] ring-2 ring-[#141518]">
-                            <Check className="size-2.5" strokeWidth={3} />
-                          </span>
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm text-white/85">{row.goal.label}</span>
-                          <span className="block text-xs tabular-nums text-white/50">
-                            {formatCurrency(row.goal.targetAmount)}
-                          </span>
-                        </span>
-                        </button>
-                        {/* Same spacing as the edit / delete pair on active cards. */}
-                        <div className="flex shrink-0 items-center gap-1.5">
-                          <SheetButton
-                            onClick={() => {
-                              reopenGoal(row.goal.id);
-                              toast.success(`Reopened ${row.goal.label}`);
-                            }}
-                          >
-                            Reopen
-                          </SheetButton>
-                          <RowIconButton
-                            aria-label={`Delete ${row.goal.label}`}
-                            onClick={() => handleDelete(row.goal)}
-                            className={SUBTLE_ICON_BUTTON}
-                          >
-                            <Trash2 />
-                          </RowIconButton>
+                          <div className="flex items-baseline gap-2 px-1 text-[11px]">
+                            <h3 className="text-white/65">{group.label}</h3>
+                            <span className="text-white/35">{group.hint}</span>
+                            <span className="ml-auto tabular-nums text-white/40">{group.rows.length}</span>
+                          </div>
+                          {group.rows.map((row) => (
+                            <GoalCard
+                              key={row.goal.id}
+                              goal={row.goal}
+                              savings={savings}
+                              funded={row.funded}
+                              progress={row.progress}
+                              estimate={estimates.get(row.goal.id)}
+                              onComplete={() => setCompleting(row.goal)}
+                              onEdit={() => {
+                                setEditing(row.goal);
+                                setDialogOpen(true);
+                                setFormKey((key) => key + 1);
+                              }}
+                              onDelete={() => handleDelete(row.goal)}
+                            />
+                          ))}
                         </div>
-                      </div>
-                    ))}
-                  </Card>
-                </div>
-          )}
-            </div>
-          )}
-          </SheetSection>
+                      ))}
+                  </>
+                )}
 
-          {/* Weigh a purchase against these goals before making it. */}
-          {activeCount > 0 && <AffordCheckCard />}
-          </>
+                {showDone && doneRows.length > 0 && !showReorder && (
+                  <div className="flex flex-col gap-2">
+                    <div className="flex items-baseline gap-2 px-1 text-[11px]">
+                      <h3 className="text-white/65">Completed</h3>
+                      <span className="text-white/35">Bought or received</span>
+                      <span className="ml-auto tabular-nums text-white/40">{doneRows.length}</span>
+                    </div>
+                    <div className="glass-card flex flex-col py-1">
+                      {doneRows.map((row) => {
+                        const completion = completions.find((entry) => entry.goalId === row.goal.id);
+                        const when = completion?.createdAt ?? row.goal.updatedAt;
+                        return (
+                          <button
+                            key={row.goal.id}
+                            type="button"
+                            onClick={() => setViewing(row.goal)}
+                            aria-label={`View ${row.goal.label}`}
+                            className="press [--press-to:0.98] flex items-center gap-3 px-3.5 py-2.5 text-left"
+                          >
+                            <span className="relative flex size-9 shrink-0 items-center justify-center rounded-[0.7rem] bg-white/6 text-white/80">
+                              <GoalThumb goal={row.goal} className="size-9 rounded-[0.7rem]" iconClassName="size-4" />
+                              <span className="absolute -right-1 -bottom-1 flex size-4 items-center justify-center rounded-full bg-[#6fdcbf] text-[#08281f] ring-2 ring-[#110c0a]">
+                                <Check className="size-2.5" strokeWidth={3} />
+                              </span>
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-[13px] text-white">{row.goal.label}</span>
+                              <span className="block truncate text-xs text-white/45">
+                                {completion?.source === "gift" ? "A gift" : "Bought with savings"} ·{" "}
+                                {new Date(when).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
+                              </span>
+                            </span>
+                            <span className="shrink-0 text-[13px] font-medium tabular-nums text-white">
+                              {formatCurrency(completion?.amount ?? row.goal.targetAmount)}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </SheetSection>
         }
       />
 
@@ -513,34 +547,6 @@ export function GoalsView() {
 }
 
 type GoalFilter = "all" | Exclude<GoalHorizon, "unknown"> | "done";
-
-/** Each horizon's label colours: green, amber, warm stone, then ember for next year. */
-const HORIZON_BADGE: Record<GoalHorizon, string> = {
-  short: "bg-emerald-400/12 text-emerald-300/90",
-  mid: "bg-amber-400/12 text-amber-200/90",
-  long: "bg-stone-300/12 text-stone-200/90",
-  "next-year": "bg-orange-400/12 text-orange-200/90",
-  unknown: "bg-white/8 text-white/55",
-};
-
-/** A small pill naming the goal's horizon: short, mid, long term or next year. */
-function HorizonBadge({ horizon }: { horizon: GoalHorizon }) {
-  if (horizon === "unknown") return null;
-  const meta = GOAL_HORIZONS.find((entry) => entry.value === horizon)!;
-  return (
-    <span
-      className={cn(
-        "rounded-full px-2 py-0.5 text-[11px] whitespace-nowrap",
-        HORIZON_BADGE[horizon],
-      )}
-    >
-      {meta.label}
-    </span>
-  );
-}
-
-/** Edit / delete on goal cards: a soft filled circle so they read as buttons. */
-const SUBTLE_ICON_BUTTON = "bg-white/6";
 
 /** A goal's chosen icon, rendered without creating a component per render. */
 function GoalIcon({ iconKey, className }: { iconKey?: string; className?: string }) {
@@ -726,23 +732,6 @@ function CompletedGoalDialog({
 }
 
 /**
- * How the price moved since the goal was added: a calm green when it got
- * cheaper, a muted rose when it went up. Nothing when it's unchanged.
- */
-function PriceDeltaBadge({ delta }: { delta: number }) {
-  if (delta === 0) return null;
-  const dropped = delta < 0;
-  return (
-    <span
-      className={cn("whitespace-nowrap", dropped ? "text-emerald-300/85" : "text-rose-300/80")}
-      title={dropped ? "Cheaper than when you added it" : "Pricier than when you added it"}
-    >
-      {dropped ? "↓" : "↑"} {formatCurrency(delta)} since added
-    </span>
-  );
-}
-
-/**
  * When the goal becomes affordable at the recent saving pace, or why there
  * is no estimate. Kept to one quiet line under the progress bar.
  */
@@ -820,12 +809,11 @@ function PriceHistory({ goal }: { goal: Goal }) {
 }
 
 /**
- * One active goal. A header with the icon tile, name, price and a deadline
- * chip; the progress as a large percentage with what's saved, over a
- * progress bar; and a "Got …" button — a quiet outline until savings cover
- * the goal, then solid pale ember with a periodic shine and bounce that
- * invite the tap. The button is always available — a goal can
- * be a gift, or bought on a stretch.
+ * One active goal on glass: the photo or icon tile (ember once it's ready),
+ * the name with chips for price, deadline, price change and links, then the
+ * progress as a thin figure and a thin bar (white while saving, ember once
+ * ready) with the estimate line. Ready goals get the white "Got …" button;
+ * the "⋯" menu holds edit, delete and getting it early (a gift, or a stretch).
  */
 function GoalCard({
   goal,
@@ -850,98 +838,380 @@ function GoalCard({
   const overdue = daysLeft !== null && daysLeft < 0;
   const percent = Math.round(progress * 100);
   const saved = Math.min(Math.max(savings, 0), goal.targetAmount);
+  const delta = goalPriceDelta(goal);
 
   return (
-    <div className="flex flex-col gap-5 rounded-3xl bg-white/6 p-4">
-      {/* Header */}
-      <div className="flex items-center gap-3">
+    <div className="glass-card flex flex-col gap-3 p-3.5">
+      <div className="flex items-start gap-3">
         <span
           className={cn(
-            "flex shrink-0 items-center justify-center overflow-hidden text-[#ffc2a3]",
-            goal.imageId ? "size-12 rounded-2xl bg-white/8" : "size-10",
+            "flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-[0.85rem]",
+            funded
+              ? "bg-linear-to-br from-[#f08a4c] to-[#b8400f] text-white shadow-[inset_0_1px_0_rgba(255,230,210,0.45),0_10px_22px_-10px_rgba(217,83,26,0.9)]"
+              : "bg-white/6 text-[#ffd0b8] ring-1 ring-white/8 ring-inset",
           )}
         >
-          <GoalThumb goal={goal} className="size-full" iconClassName="size-6" />
+          <GoalThumb goal={goal} className="size-full" iconClassName="size-5" />
         </span>
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <p className="truncate text-base font-medium text-white">{goal.label}</p>
+          <p className="truncate text-[15px] text-white">{goal.label}</p>
+          <div className="mt-1 flex flex-wrap gap-1.5 text-[10.5px] tabular-nums">
+            <span className="rounded-full bg-white/7 px-2 py-0.5 text-white/65">
+              {formatCurrency(goal.targetAmount)}
+            </span>
             {daysLeft !== null && (
               <span
                 className={cn(
-                  "shrink-0 rounded-full px-2 py-0.5 text-[11px] tabular-nums",
-                  overdue ? "bg-rose-500/15 text-rose-300" : "bg-white/8 text-white/60",
+                  "rounded-full px-2 py-0.5",
+                  overdue ? "bg-[#f58cb4]/12 text-[#f58cb4]" : "bg-white/7 text-white/60",
                 )}
               >
-                {overdue ? `${Math.abs(daysLeft)}d late` : daysLeft === 0 ? "today" : `${daysLeft}d`}
+                {overdue
+                  ? `${Math.abs(daysLeft)}d late`
+                  : daysLeft === 0
+                    ? "Due today"
+                    : `${daysLeft}d left`}
+              </span>
+            )}
+            {delta !== 0 && (
+              <span
+                className={cn(
+                  "rounded-full px-2 py-0.5",
+                  delta < 0 ? "bg-[#6fdcbf]/10 text-[#6fdcbf]" : "bg-[#f58cb4]/12 text-[#f58cb4]",
+                )}
+                title={delta < 0 ? "Cheaper than when you added it" : "Pricier than when you added it"}
+              >
+                {formatCurrency(delta)} {delta < 0 ? "cheaper" : "pricier"}
               </span>
             )}
           </div>
-          <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums text-white/50">
-            <HorizonBadge horizon={goalHorizon(estimate)} />
-            <span>{formatCurrency(goal.targetAmount)} goal</span>
-            <PriceDeltaBadge delta={goalPriceDelta(goal)} />
-          </p>
         </div>
-        <div className="flex shrink-0 gap-1.5 self-start">
-          <RowIconButton aria-label={`Edit ${goal.label}`} onClick={onEdit} className={SUBTLE_ICON_BUTTON}>
-            <Pencil />
-          </RowIconButton>
-          <RowIconButton aria-label={`Delete ${goal.label}`} onClick={onDelete} className={SUBTLE_ICON_BUTTON}>
-            <Trash2 />
-          </RowIconButton>
-        </div>
+        <GoalMenu label={goal.label} funded={funded} onEdit={onEdit} onDelete={onDelete} onComplete={onComplete} />
       </div>
 
       {goal.links && goal.links.length > 0 && <GoalLinks links={goal.links} />}
 
-      {/* Progress */}
-      <div className="flex flex-col gap-2.5" aria-label={`${percent}% saved towards ${goal.label}`}>
-        <div className="flex items-end justify-between gap-3">
-          <p
-            className={cn(
-              "text-[2rem] leading-none font-light tracking-[-0.03em] tabular-nums",
-              funded ? "text-[#ffe2d1]" : "text-white",
-            )}
-          >
-            {percent}
-            <span className="ml-1 text-lg text-white/50">%</span>
-          </p>
-          <p className="pb-0.5 text-xs tabular-nums text-white/50">
-            {funded ? "Ready to buy" : `${formatCurrency(goal.targetAmount - saved)} left`}
-          </p>
+      <div className="flex flex-col gap-2" aria-label={`${percent}% saved towards ${goal.label}`}>
+        <div className="flex items-baseline justify-between gap-3">
+          <span className="hero-figure text-[1.75rem]">
+            <span>{percent}</span>
+            <span className="hero-figure-sign ml-0.5">%</span>
+          </span>
+          <span className="text-xs tabular-nums text-white/50">
+            {funded ? "Ready to buy" : `${formatCurrency(goal.targetAmount - saved)} to go`}
+          </span>
         </div>
-        <ProgressBar value={progress} tone={funded ? "pale" : "ember"} />
+        <span className="h-1 overflow-hidden rounded-full bg-white/7">
+          <i
+            className={cn("block h-full rounded-full", funded ? "accent-gradient-x" : "bg-white/60")}
+            style={{ width: `${Math.max(2, Math.min(percent, 100))}%` }}
+          />
+        </span>
         {estimate && estimate.kind !== "ready" && <EstimateLine estimate={estimate} />}
       </div>
 
-      {/* Action: solid pale ember once affordable, a quiet outline until then. */}
-      <button
-        type="button"
-        onClick={onComplete}
-        className={cn(
-          "press [--press-to:0.98] relative flex h-12 w-full items-center justify-center gap-2.5 overflow-hidden rounded-full text-[15px] font-medium",
-          funded
-            ? "bg-[#ffe4d6] text-[#3a1207] hover:bg-[#fff1ea]"
-            : "bg-transparent text-white/80 ring-1 ring-white/15 hover:bg-white/[0.04] hover:text-white",
-        )}
-      >
-        {/* Ready to claim: a light streak sweeps across every few seconds. */}
-        {funded && (
+      {funded && (
+        <button
+          type="button"
+          onClick={onComplete}
+          className="press [--press-to:0.98] relative flex h-10 w-full items-center justify-center gap-2 overflow-hidden rounded-full bg-white text-[13px] font-medium text-[#170905] shadow-[0_8px_18px_-8px_rgba(0,0,0,0.9)]"
+        >
+          {/* Ready to claim: a light streak sweeps across every few seconds. */}
           <span
             aria-hidden="true"
-            className="claim-shine pointer-events-none absolute inset-y-0 left-0 w-2/5 bg-linear-to-r from-transparent via-[#f0915f]/55 to-transparent"
+            className="claim-shine pointer-events-none absolute inset-y-0 left-0 w-2/5 bg-linear-to-r from-transparent via-[#f0915f]/35 to-transparent"
           />
+          <Check className="relative size-3.5" strokeWidth={2.5} />
+          <span className="relative truncate">Got {goal.label}</span>
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Edit, delete and (before it's affordable) "Got it anyway" for a goal. */
+function GoalMenu({
+  label,
+  funded,
+  onEdit,
+  onDelete,
+  onComplete,
+}: {
+  label: string;
+  funded: boolean;
+  onEdit: () => void;
+  onDelete: () => void;
+  onComplete: () => void;
+}) {
+  const item = "gap-2.5 rounded-xl px-3 py-2.5 text-[13px] text-white/85 focus:bg-white/8 [&_svg]:size-4 [&_svg]:text-white/50";
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        aria-label={`More for ${label}`}
+        className="press press-icon flex size-8 shrink-0 items-center justify-center rounded-full bg-white/5 text-white/55 hover:bg-white/10 hover:text-white"
+      >
+        <MoreHorizontal className="size-4" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-48">
+        <DropdownMenuItem className={item} onClick={onEdit}>
+          <Pencil />
+          Edit goal
+        </DropdownMenuItem>
+        {!funded && (
+          <DropdownMenuItem className={item} onClick={onComplete}>
+            <Gift />
+            Got it anyway
+          </DropdownMenuItem>
         )}
-        <span
-          className={cn(
-            "relative flex size-5 items-center justify-center rounded-full",
-            funded ? "claim-bounce bg-[#3a1207] text-[#ffe4d6]" : "bg-white/10 text-white/80",
-          )}
+        <DropdownMenuItem
+          className={cn(item, "text-[#f58cb4] [&_svg]:text-[#f58cb4]/80")}
+          onClick={onDelete}
         >
-          <Check className="size-3" strokeWidth={3} />
+          <Trash2 />
+          Delete
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+type GoalRow = { goal: Goal; funded: boolean; progress: number };
+
+/**
+ * The hero's frosted card: active goals lined up on a timeline by when
+ * they're affordable (in priority order, at the recent saving pace), with
+ * the pace and the next goal's date above the track.
+ */
+function GoalQueueCard({
+  rows,
+  estimates,
+  pace,
+}: {
+  rows: GoalRow[];
+  estimates: Map<string, GoalEstimate>;
+  pace: SavingsPace | null;
+}) {
+  const placed = rows.flatMap((row) => {
+    const estimate = estimates.get(row.goal.id);
+    if (estimate?.kind === "ready") return [{ row, months: 0 }];
+    if (estimate?.kind === "eta") return [{ row, months: estimate.months }];
+    return [];
+  });
+  const unplaced = rows.length - placed.length;
+  // The track spans the furthest goal, at least 3 months and at most 2 years.
+  const span = Math.min(24, Math.max(3, Math.ceil(Math.max(0, ...placed.map((p) => p.months)) + 0.5)));
+  const now = new Date();
+  const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) =>
+    f === 0
+      ? "Now"
+      : new Date(now.getFullYear(), now.getMonth() + Math.round(span * f), 1).toLocaleDateString(
+          "en-US",
+          { month: "short" },
+        ),
+  );
+  const next = placed.find((p) => p.months > 0);
+  const position = (months: number) => 4 + (months / span) * 92;
+  const readyEdge = Math.max(0, ...placed.filter((p) => p.months === 0).map(() => position(0)));
+
+  return (
+    <div className="glass-edge relative isolate mt-6 w-full overflow-hidden rounded-[1.6rem] px-3.5 pt-3.5 pb-3 text-left shadow-[0_24px_44px_-22px_rgba(0,0,0,0.85)] [@media(max-height:760px)]:mt-4">
+      <FrostPanel />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10"
+        style={{
+          background:
+            "radial-gradient(90% 70% at 100% 0%, rgba(255,140,80,0.18), transparent 65%), " +
+            "linear-gradient(180deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0.02) 45%, rgba(0,0,0,0.12) 100%), " +
+            "rgba(16,6,3,0.44)",
+        }}
+      />
+      <div aria-hidden="true" className="film-grain pointer-events-none absolute inset-0 -z-10" />
+      <div aria-hidden="true" className="edge-light" />
+
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="text-[10.5px] tracking-[0.04em] text-white/60 uppercase">Goal queue</p>
+        <p className="truncate text-[12.5px] text-white">
+          {pace && pace.average > 0
+            ? `Pace ৳${formatCompactNumber(pace.average)} / month`
+            : next
+              ? ""
+              : "Log a full month for estimates"}
+        </p>
+      </div>
+
+      <div className="relative mt-3 h-[3.6rem]" role="list" aria-label="Goals by when they're affordable">
+        <span className="absolute inset-x-0 top-[2.55rem] h-0.5 rounded-full bg-white/12">
+          <i
+            className="absolute inset-y-0 left-0 rounded-full bg-linear-to-r from-[#6e1f08] to-[#f07a3a]"
+            style={{ width: `${readyEdge}%` }}
+          />
         </span>
-        <span className="relative truncate">Got {goal.label}</span>
+        {placed.map(({ row, months }) => (
+          <span
+            key={row.goal.id}
+            role="listitem"
+            aria-label={`${row.goal.label}: ${months === 0 ? "ready now" : formatEstimateDuration(months)}`}
+            className="absolute top-0 flex -translate-x-1/2 flex-col items-center gap-1.5"
+            style={{ left: `${position(months)}%` }}
+          >
+            <span
+              className={cn(
+                "flex size-7 items-center justify-center overflow-hidden rounded-[0.6rem]",
+                months === 0
+                  ? "bg-linear-to-br from-[#f08a4c] to-[#b8400f] text-white shadow-[inset_0_1px_0_rgba(255,230,210,0.45),0_6px_14px_-6px_rgba(217,83,26,0.9)]"
+                  : "bg-white/10 text-white/85 ring-1 ring-white/14 ring-inset",
+              )}
+            >
+              <GoalThumb goal={row.goal} className="size-full" iconClassName="size-3.5" />
+            </span>
+            <span
+              className={cn(
+                "size-[7px] rounded-full shadow-[0_0_0_3px_rgba(16,6,3,0.7)]",
+                months === 0 ? "bg-[#f5a37a]" : "bg-white/60",
+              )}
+            />
+          </span>
+        ))}
+      </div>
+      <div className="mt-1 flex justify-between text-[10px] text-white/45" aria-hidden="true">
+        {ticks.map((tick, index) => (
+          <span key={index}>{tick}</span>
+        ))}
+      </div>
+      {unplaced > 0 && (
+        <p className="mt-1.5 text-[10.5px] text-white/45">
+          {unplaced} {unplaced === 1 ? "goal has" : "goals have"} no estimate yet
+        </p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * The collapsed sheet's one card: a goal that's ready to buy (with "Got
+ * it"), and under it the next goal in line. With nothing ready, the next
+ * goal leads; with no goals, an invitation to add one.
+ */
+function GoalSpotlight({
+  rows,
+  savings,
+  estimates,
+  isLoaded,
+  onAdd,
+  onComplete,
+}: {
+  rows: GoalRow[];
+  savings: number;
+  estimates: Map<string, GoalEstimate>;
+  isLoaded: boolean;
+  onAdd: () => void;
+  onComplete: (goal: Goal) => void;
+}) {
+  if (!isLoaded) return <div className="glass-card h-36 animate-pulse" />;
+  if (rows.length === 0) return <EmptyGoals onAdd={onAdd} />;
+
+  const ready = rows.find((row) => row.funded);
+  const next = rows.find((row) => !row.funded);
+  const moreReady = rows.filter((row) => row.funded).length - 1;
+  const nextEstimate = next ? estimates.get(next.goal.id) : undefined;
+
+  return (
+    <section aria-label="Goal spotlight" className="glass-card flex flex-col gap-3.5 p-4">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10 rounded-[inherit] bg-[radial-gradient(70%_80%_at_100%_0%,rgba(232,96,36,0.14),transparent_70%)]"
+      />
+      {ready ? (
+        <div className="flex items-center gap-3">
+          <span className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-[0.95rem] bg-linear-to-br from-[#f08a4c] to-[#b8400f] text-white shadow-[inset_0_1px_0_rgba(255,230,210,0.45),0_10px_22px_-10px_rgba(217,83,26,0.9)]">
+            <GoalThumb goal={ready.goal} className="size-full" iconClassName="size-5" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[10.5px] tracking-[0.06em] text-[#f9b48c] uppercase">
+              Ready to buy{moreReady > 0 && ` · +${moreReady} more`}
+            </span>
+            <span className="block truncate text-base text-white">{ready.goal.label}</span>
+            <span className="block truncate text-xs text-white/50">
+              {formatCurrency(ready.goal.targetAmount)} · covered this month
+            </span>
+          </span>
+          <button
+            type="button"
+            onClick={() => onComplete(ready.goal)}
+            className="press flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-white pr-3.5 pl-3 text-[13px] font-medium text-[#170905] shadow-[0_8px_18px_-8px_rgba(0,0,0,0.9)]"
+          >
+            <Check className="size-3.5" strokeWidth={2.5} />
+            Got it
+          </button>
+        </div>
+      ) : (
+        next && (
+          <div className="flex items-center gap-3">
+            <span className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-[0.95rem] bg-white/6 text-[#ffd0b8] ring-1 ring-white/8 ring-inset">
+              <GoalThumb goal={next.goal} className="size-full" iconClassName="size-5" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[10.5px] tracking-[0.06em] text-[#f9b48c] uppercase">Up next</span>
+              <span className="block truncate text-base text-white">{next.goal.label}</span>
+              <span className="block truncate text-xs text-white/50">
+                {formatCurrency(next.goal.targetAmount - Math.max(0, Math.min(savings, next.goal.targetAmount)))} to go
+              </span>
+            </span>
+            <span className="hero-figure shrink-0 text-[1.75rem]">
+              <span>{Math.round(next.progress * 100)}</span>
+              <span className="hero-figure-sign ml-0.5">%</span>
+            </span>
+          </div>
+        )
+      )}
+
+      {ready && next && (
+        <div className="flex items-center gap-2.5 border-t border-white/6 pt-3">
+          <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-[0.65rem] bg-white/6 text-[#ffd0b8]">
+            <GoalThumb goal={next.goal} className="size-full" iconClassName="size-3.5" />
+          </span>
+          <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <span className="flex justify-between gap-2 text-[12.5px]">
+              <span className="truncate text-white/85">Up next · {next.goal.label}</span>
+              <span className="shrink-0 tabular-nums text-white/50">{Math.round(next.progress * 100)}%</span>
+            </span>
+            <span className="h-1 overflow-hidden rounded-full bg-white/7">
+              <i className="block h-full rounded-full bg-white/60" style={{ width: `${Math.max(2, next.progress * 100)}%` }} />
+            </span>
+          </span>
+        </div>
+      )}
+      {!ready && next && (
+        <>
+          <span className="h-1 overflow-hidden rounded-full bg-white/7">
+            <i className="block h-full rounded-full bg-white/60" style={{ width: `${Math.max(2, next.progress * 100)}%` }} />
+          </span>
+          {nextEstimate && nextEstimate.kind !== "ready" && <EstimateLine estimate={nextEstimate} />}
+        </>
+      )}
+    </section>
+  );
+}
+
+/** No goals yet: what goals are for, and the way to add one. */
+function EmptyGoals({ onAdd }: { onAdd: () => void }) {
+  return (
+    <div className="glass-card flex flex-col items-center gap-2 px-6 py-8 text-center">
+      <span className="flex size-11 items-center justify-center rounded-[0.85rem] bg-[#d9531a]/14 text-[#f9b48c]">
+        <Target className="size-5" />
+      </span>
+      <p className="mt-1 text-[15px] text-white">No goals yet</p>
+      <p className="max-w-xs text-xs text-white/50">
+        Add something you’re saving for and see how close this month’s savings get you.
+      </p>
+      <button
+        type="button"
+        onClick={onAdd}
+        className="press mt-2 flex h-9 items-center gap-1.5 rounded-full bg-white px-4 text-[13px] font-medium text-[#170905]"
+      >
+        <Target className="size-3.5" />
+        Add a goal
       </button>
     </div>
   );
