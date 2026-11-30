@@ -27,6 +27,7 @@ import { useRecurring } from "@/components/recurring/recurring-provider";
 import { DaysLeftCard } from "./days-left-card";
 import { useMonthNav } from "./navbar";
 import { SpendingCalendar } from "./spending-calendar";
+import { StreakCelebration } from "./streak-celebration";
 import { TargetsList } from "./targets-list";
 import { TransactionHistory } from "./transaction-history";
 import { useTransactions } from "./transactions-provider";
@@ -241,6 +242,8 @@ function DashboardContent({
   );
 
   return (
+    <>
+    <StreakCelebration />
     <ExpandableSheet
       hero={
         <DashboardHero
@@ -295,5 +298,6 @@ function DashboardContent({
         </>
       }
     />
+    </>
   );
 }
