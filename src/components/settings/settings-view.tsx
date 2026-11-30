@@ -148,7 +148,6 @@ export function SettingsView({
     <>
       <ExpandableSheet
         hint="Swipe up for more settings"
-        previewDetails
         hero={
           <AppHero label="Settings" value={<AnimatedNumber value={transactions.length} />}>
             <p className="text-xs text-white/55">

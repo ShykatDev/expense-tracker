@@ -525,7 +525,6 @@ export function RecurringView() {
     <>
       <ExpandableSheet
         hint="Swipe up for your recurring entries"
-        previewDetails
         hero={
           <AppHero
             label="Due this month"

@@ -18,7 +18,7 @@ const HEADER_GAP = 16;
  * Negative: the hero is its own card, so the sheet sits a strip of black
  * below it instead.
  */
-const HERO_OVERLAP = -8;
+const HERO_OVERLAP = -14;
 /** A flick faster than this (px per ms) decides the direction on its own. */
 const FLICK = 0.45;
 const SNAP = "520ms cubic-bezier(0.22, 1, 0.36, 1)";
@@ -46,9 +46,9 @@ export function useSheetControls() {
  * gradient, then scrolls internally to reveal `details`. Swiping down from
  * the top of that scroll collapses it again.
  *
- * `details` stay hidden until the sheet opens, unless `previewDetails` is
- * set: then they show from the start, clipped by the collapsed sheet, as a
- * glimpse of what's below.
+ * Collapsed, the sheet shows only `peek` and the swipe hint; `details` stay
+ * hidden until it opens. A page without a peek shows the top of its
+ * details instead, fading out above the hint.
  *
  * The hero marks its header with `data-hero-header` (where the open sheet
  * stops) and its body with `data-hero-content` (what fades away). Dragging
@@ -61,15 +61,13 @@ export function ExpandableSheet({
   hero,
   peek,
   details,
-  hint = "Swipe up for details",
-  previewDetails = false,
+  hint = "Swipe up for more details",
 }: {
   hero: React.ReactNode;
   peek?: (expanded: boolean) => React.ReactNode;
   details: React.ReactNode;
   /** The nudge under `peek` while collapsed; null for none. */
   hint?: string | null;
-  previewDetails?: boolean;
 }) {
   const rootRef = React.useRef<HTMLDivElement>(null);
   const heroRef = React.useRef<HTMLDivElement>(null);
@@ -329,8 +327,28 @@ export function ExpandableSheet({
         >
           {peek?.(expanded)}
 
+          {/* Pages without a peek show the top of their details while
+              collapsed, fading out above the swipe hint. */}
+          {!peek && (
+            <div
+              className={cn("pt-4", !expanded && "max-h-60 overflow-hidden")}
+              style={
+                expanded
+                  ? undefined
+                  : {
+                      maskImage: "linear-gradient(180deg, #000 55%, transparent)",
+                      WebkitMaskImage: "linear-gradient(180deg, #000 55%, transparent)",
+                    }
+              }
+            >
+              <div className="flex flex-col gap-8 pb-[calc(7rem+env(safe-area-inset-bottom))]">
+                {details}
+              </div>
+            </div>
+          )}
+
           {/* A nudge to swipe. It fades out and its space collapses as the
-              sheet opens, so it doesn't leave a hole above the details. */}
+              sheet opens. */}
           {hint && (
           <div
             className="overflow-hidden"
@@ -340,7 +358,7 @@ export function ExpandableSheet({
             type="button"
             onClick={() => snapTo(true)}
             tabIndex={expanded ? -1 : 0}
-            className="press mx-auto mt-5 flex items-center gap-1 rounded-full px-3 py-1.5 text-[11px] text-white/50 hover:text-white/60"
+            className="press mx-auto mt-4 flex items-center gap-1 rounded-full px-3 py-1.5 text-[11px] text-white/50 hover:text-white/60"
             style={{ opacity: "calc(1 - var(--sheet-p) * 2)" }}
           >
             <ChevronUp className="size-3.5 animate-bounce [animation-duration:2s]" />
@@ -349,20 +367,16 @@ export function ExpandableSheet({
           </div>
           )}
 
-          <div
-            className={cn(
-              "flex flex-col gap-8 pb-[calc(7rem+env(safe-area-inset-bottom))]",
-              peek ? (hint ? "pt-8" : "pt-3") : "pt-4",
-            )}
-            style={
-              previewDetails
-                ? undefined
-                : { opacity: "clamp(0, calc(var(--sheet-p) * 2 - 0.6), 1)" }
-            }
-            aria-hidden={(!previewDetails && !expanded) || undefined}
-          >
-            {details}
-          </div>
+          {/* With a peek, the details stay hidden until the sheet opens. */}
+          {peek && (
+            <div
+              className="flex flex-col gap-8 pt-6 pb-[calc(7rem+env(safe-area-inset-bottom))]"
+              style={{ opacity: "clamp(0, calc(var(--sheet-p) * 2 - 0.6), 1)" }}
+              aria-hidden={!expanded || undefined}
+            >
+              {details}
+            </div>
+          )}
         </div>
       </div>
     </div>

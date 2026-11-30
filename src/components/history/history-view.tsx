@@ -147,7 +147,6 @@ export function HistoryView() {
     <>
       <ExpandableSheet
         hint="Swipe up for all transactions"
-        previewDetails
         hero={
           <AppHero
             label={isFiltered ? "Net for this view" : "All-time balance"}

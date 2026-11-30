@@ -8,8 +8,8 @@ import { formatCompactNumber } from "@/lib/transactions";
 import { cn } from "@/lib/utils";
 
 /**
- * The month at a glance, inside the hero: income, spent and saved in short
- * form, then one thin bar per day. Spent days are soft peach, heavy days ember,
+ * The month at a glance, inside the hero: income and spent in short form
+ * (saved is the headline above), then one thin bar per day. Spent days are soft peach, heavy days ember,
  * today white, the days still to come faint (with known bills a little
  * brighter). Frosted glass over the moving silk, with a light slowly
  * circling its edge.
@@ -18,7 +18,6 @@ export function MonthCard({ plan, monthAnchor }: { plan: MonthPlan; monthAnchor:
   const max = Math.max(...plan.daily, 1);
   const billDays = new Set(plan.bills.map((b) => b.day));
   const monthShort = monthAnchor.toLocaleDateString("en-US", { month: "short" });
-  const saved = plan.income - plan.expense;
 
   const heavyLabel = plan.heavyRun
     ? plan.heavyRun.start === plan.heavyRun.end
@@ -43,10 +42,10 @@ export function MonthCard({ plan, monthAnchor }: { plan: MonthPlan; monthAnchor:
       <div aria-hidden="true" className="film-grain pointer-events-none absolute inset-0 -z-10" />
       <div aria-hidden="true" className="edge-light" />
 
-      <dl className="grid grid-cols-3">
+      {/* Saved is the hero's headline, so only what made it up here. */}
+      <dl className="grid grid-cols-2">
         <Stat label="Income" dot="bg-emerald-300" value={plan.income} first />
         <Stat label="Spent" dot="bg-rose-300" value={plan.expense} />
-        <Stat label="Saved" dot="bg-[#d9531a]" value={saved} />
       </dl>
 
       <div className="mt-3.5 flex h-14 items-end justify-between" aria-hidden="true">

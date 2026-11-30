@@ -113,20 +113,30 @@ export function AppHero({
  */
 export function HeroFigure({
   className,
+  tone,
   children,
 }: {
   className?: string;
+  /**
+   * "positive" fades to green, "negative" to rose; by default a negative
+   * `HeroAmount` turns rose and everything else fades to peach.
+   */
+  tone?: "positive" | "negative";
   children: React.ReactNode;
 }) {
   const isAmount = React.isValidElement(children) && children.type === HeroAmount;
-  // A deficit fades to rose instead of peach, so it reads at a glance.
   const negative =
-    isAmount && ((children as React.ReactElement<{ value: number }>).props.value ?? 0) < 0;
+    tone === "negative" ||
+    (tone === undefined &&
+      isAmount &&
+      ((children as React.ReactElement<{ value: number }>).props.value ?? 0) < 0);
+  const positive = tone === "positive";
   return (
     <div
       className={cn(
         "hero-figure text-[3.4rem] text-white [@media(max-height:700px)]:text-[2.9rem]",
         negative && "hero-figure-negative",
+        positive && "hero-figure-positive",
         className,
       )}
     >

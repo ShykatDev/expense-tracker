@@ -53,7 +53,7 @@ export function DashboardHero({
 
   const pages: React.ReactNode[] = [
     <HeroPage key="savings" label="Total savings">
-      <HeroFigure>
+      <HeroFigure tone={savings > 0 ? "positive" : savings < 0 ? "negative" : undefined}>
         <HeroAmount value={savings} />
       </HeroFigure>
       {savings < 0 ? (
@@ -69,7 +69,7 @@ export function DashboardHero({
           upIsGood
         />
       ) : plan.income > 0 ? (
-        <p className="mt-1 text-[13px] text-white/60">
+        <p className="mt-1 text-[13px] text-emerald-300">
           You’re keeping {Math.round((savings / plan.income) * 100)}% of what you earn
         </p>
       ) : (

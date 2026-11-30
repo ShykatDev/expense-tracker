@@ -7,6 +7,7 @@ import { useCategories } from "@/components/categories/categories-provider";
 import { useTargets } from "@/components/targets/targets-provider";
 import {
   computeTotals,
+  formatCurrency,
   isWithinDateRange,
   type DateRangeFilter,
   type Transaction,
@@ -30,9 +31,6 @@ import { TargetsList } from "./targets-list";
 import { TransactionHistory } from "./transaction-history";
 import { useTransactions } from "./transactions-provider";
 
-
-/** How many of the latest entries Home shows under "Recent activity". */
-const RECENT_COUNT = 5;
 
 function startOfMonth(monthOffset: number) {
   const now = new Date();
@@ -229,10 +227,17 @@ function DashboardContent({
     [monthAnchor, monthTransactions, rules, now],
   );
 
-  // The latest few entries, newest first; History has the rest.
-  const recentTransactions = React.useMemo(
-    () => [...allTransactions].sort((a, b) => b.createdAt - a.createdAt).slice(0, RECENT_COUNT),
-    [allTransactions],
+  // Home lists only today's entries, newest first; History has the rest.
+  const todayTransactions = React.useMemo(
+    () =>
+      allTransactions
+        .filter((t) => isWithinDateRange(t.createdAt, "today", monthAnchor))
+        .sort((a, b) => b.createdAt - a.createdAt),
+    [allTransactions, monthAnchor],
+  );
+  const todaySpent = todayTransactions.reduce(
+    (sum, t) => (t.type === "expense" ? sum + t.amount : sum),
+    0,
   );
 
   return (
@@ -246,10 +251,6 @@ function DashboardContent({
         />
       }
       peek={() => <DaysLeftCard plan={plan} monthAnchor={monthAnchor} />}
-      // The sections below show from the start, clipped by the collapsed
-      // sheet, so Home reads as one page; swiping up opens the rest.
-      previewDetails
-      hint={null}
       details={
         <>
           {/* Time-sensitive first: recurring entries waiting to be
@@ -273,18 +274,22 @@ function DashboardContent({
           <SpendingCalendar transactions={monthTransactions} monthAnchor={monthAnchor} />
 
           <SheetSection
-            title="Recent activity"
-            subtitle="Your latest entries"
+            title="Today"
+            subtitle={
+              todayTransactions.length > 0
+                ? `${todayTransactions.length} ${todayTransactions.length === 1 ? "entry" : "entries"}${todaySpent > 0 ? ` · ${formatCurrency(todaySpent)} spent` : ""}`
+                : "What you’ve added today"
+            }
             action={
               <SheetLink onClick={() => router.push("/history")}>View all</SheetLink>
             }
           >
             <TransactionHistory
-              transactions={recentTransactions}
+              transactions={todayTransactions}
               showDayHeaders={false}
               customCategories={allCustomCategories}
               {...transactionActions}
-              emptyMessage="Nothing added yet."
+              emptyMessage="Nothing added today yet."
             />
           </SheetSection>
         </>

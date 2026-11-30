@@ -333,7 +333,9 @@ function TransactionRow({
 }) {
   const isIncome = transaction.type === "income";
   const time = formatTime(transaction.createdAt);
-  const dayLabel = showDay ? shortDay(transaction.createdAt) : undefined;
+  // "Today" adds nothing in front of a time; only older days say which day.
+  const day = showDay ? shortDay(transaction.createdAt) : undefined;
+  const dayLabel = day === "Today" ? undefined : day;
   const accountLabel = useAccountLabel(transaction);
   const { contentRef, actionRef, handlers } = useRowSwipe({
     onLeft: onSwipeDelete,

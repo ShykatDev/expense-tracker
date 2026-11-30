@@ -277,7 +277,6 @@ export function GoalsView() {
     <>
       <ExpandableSheet
         hint="Swipe up for your goals"
-        previewDetails
         hero={
           <AppHero
             label="Saved this month"

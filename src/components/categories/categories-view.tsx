@@ -117,7 +117,6 @@ export function CategoriesView() {
     <>
       <ExpandableSheet
         hint="Swipe up for all categories"
-        previewDetails
         hero={
           <AppHero
             label={type === "expense" ? "Expense Categories" : "Income Sources"}
