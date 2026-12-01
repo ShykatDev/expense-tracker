@@ -60,6 +60,10 @@ export const viewport: Viewport = {
   colorScheme: "dark",
   width: "device-width",
   initialScale: 1,
+  // Stops iOS zooming in when a text field under 16px gets focus (the note
+  // and inline fields), which left the page zoomed past the screen. iOS
+  // still lets people pinch-zoom by hand.
+  maximumScale: 1,
   // Draw edge to edge, under the status bar and home indicator. Every screen
   // pads itself with env(safe-area-inset-*) so nothing ends up beneath them.
   viewportFit: "cover",

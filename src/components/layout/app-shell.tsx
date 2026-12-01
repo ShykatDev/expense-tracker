@@ -57,6 +57,15 @@ export function AppHero({
       className="hero-ground relative isolate overflow-hidden hero-edge rounded-b-[1.9rem] px-3 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-3"
     >
       <HeroBackdrop variant={backdrop} />
+      {/* iOS 26 home-screen apps blur whatever sits under the status bar
+          (part of its glass look; there's no way to turn it off). Over the
+          moving backdrop that shows as a smeared band, so the top fades to
+          the status-bar tone (#0b0403, the theme colour) and the blur has
+          nothing to smear. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-[calc(env(safe-area-inset-top)+1.5rem)] bg-linear-to-b from-[#0b0403] from-55% to-transparent"
+      />
 
       <header data-hero-header className="relative z-10 flex items-center gap-2.5 px-2">
         <div className="flex min-w-0 flex-1 items-center gap-2.5">

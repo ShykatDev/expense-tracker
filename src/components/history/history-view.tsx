@@ -1,6 +1,6 @@
 "use client";
 
-import { Search, SlidersHorizontal, X } from "lucide-react";
+import { Check, ChevronDown, Search, SlidersHorizontal, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import * as React from "react";
 
@@ -19,8 +19,14 @@ import {
   HeroFigure,
   SheetLink,
 } from "@/components/layout/app-shell";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { FormGroup, FormHeader, FormRow, FormRowInput, FormSubmit } from "@/components/ui/form-sheet";
 import {
   computeTotals,
   formatCompactNumber,
@@ -269,39 +275,25 @@ export function HistoryView() {
               </button>
             </div>
 
-            <Segmented
-              label="Transaction type"
-              value={type}
-              options={TYPE_OPTIONS}
-              onChange={(next) => {
-                setType(next);
-                resetPaging();
-              }}
-            />
-
-            <div role="group" aria-label="Period" className="grid grid-cols-4 gap-1.5">
-              {PERIODS.map((option) => {
-                const on = option.value === period;
-                return (
-                  <button
-                    key={option.value}
-                    type="button"
-                    aria-pressed={on}
-                    onClick={() => {
-                      setPeriod(option.value);
-                      resetPaging();
-                    }}
-                    className={cn(
-                      "press h-9 rounded-full text-xs transition-colors duration-200",
-                      on
-                        ? "toggle-on"
-                        : "bg-white/5 text-white/60 ring-1 ring-white/6 ring-inset hover:text-white",
-                    )}
-                  >
-                    {option.label}
-                  </button>
-                );
-              })}
+            {/* Type and period share one row: the type as a track, the
+                period as a compact dropdown. */}
+            <div className="flex items-center gap-2">
+              <Segmented
+                label="Transaction type"
+                value={type}
+                options={TYPE_OPTIONS}
+                onChange={(next) => {
+                  setType(next);
+                  resetPaging();
+                }}
+              />
+              <PeriodMenu
+                value={period}
+                onChange={(next) => {
+                  setPeriod(next);
+                  resetPaging();
+                }}
+              />
             </div>
           </section>
         )}
@@ -389,12 +381,46 @@ export function HistoryView() {
   );
 }
 
-const PERIODS: { value: DateRangeFilter; label: string }[] = [
-  { value: "today", label: "Today" },
-  { value: "week", label: "Week" },
-  { value: "month", label: "Month" },
-  { value: "all", label: "All time" },
+const PERIODS: { value: DateRangeFilter; label: string; long: string }[] = [
+  { value: "today", label: "Today", long: "Today" },
+  { value: "week", label: "Week", long: "This week" },
+  { value: "month", label: "Month", long: "This month" },
+  { value: "all", label: "All time", long: "All time" },
 ];
+
+/** The period as a small pill that opens a menu, beside the type track. */
+function PeriodMenu({ value, onChange }: { value: DateRangeFilter; onChange: (next: DateRangeFilter) => void }) {
+  const current = PERIODS.find((option) => option.value === value) ?? PERIODS[3];
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        aria-label={`Period: ${current.long}`}
+        className={cn(
+          "press flex h-11 shrink-0 items-center gap-1 rounded-full pr-2.5 pl-3.5 text-[12.5px] whitespace-nowrap",
+          // Narrowed from "All time": tinted so it reads as a filter that's on.
+          value === "all"
+            ? "bg-white/5 text-white/75 ring-1 ring-white/7 ring-inset"
+            : "toggle-on",
+        )}
+      >
+        {current.label}
+        <ChevronDown className="size-3.5 opacity-60" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-40">
+        {PERIODS.map((option) => (
+          <DropdownMenuItem
+            key={option.value}
+            onClick={() => onChange(option.value)}
+            className="gap-2.5 rounded-xl px-3 py-2.5 text-[13px] text-white/85 focus:bg-white/8"
+          >
+            <span className="flex-1">{option.long}</span>
+            {option.value === value && <Check className="size-4 text-[#f9b48c]" />}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
 
 /**
  * The hero's frosted card for the current view: income, spent and spend
@@ -460,7 +486,7 @@ function InOutStat({
   );
 }
 
-/** All / Expenses / Income as one pill track; the chosen one is ember glass. */
+/** All / Expenses / Income as one pill track; the chosen one is soft glass. */
 function Segmented<T extends string>({
   label,
   value,
@@ -476,7 +502,7 @@ function Segmented<T extends string>({
     <div
       role="group"
       aria-label={label}
-      className="grid rounded-full bg-white/5 p-[3px] ring-1 ring-white/6 ring-inset"
+      className="grid min-w-0 flex-1 rounded-full bg-white/5 p-1 ring-1 ring-white/6 ring-inset"
       style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
     >
       {options.map((option) => {
@@ -488,10 +514,8 @@ function Segmented<T extends string>({
             aria-pressed={on}
             onClick={() => onChange(option.value)}
             className={cn(
-              "press h-8 rounded-full text-[12.5px] capitalize",
-              on
-                ? "bg-[radial-gradient(90%_90%_at_50%_0%,rgba(255,150,90,0.32),rgba(217,83,26,0.12)_65%),linear-gradient(rgba(46,18,9,0.8),rgba(46,18,9,0.8))] text-[#ffe9dc] shadow-[inset_0_1px_0_rgba(255,225,205,0.3),inset_0_0_0_1px_rgba(255,150,90,0.28)]"
-                : "text-white/55 hover:text-white",
+              "press h-9 min-w-0 truncate rounded-full px-1 text-[12.5px] capitalize transition-colors duration-200",
+              on ? "toggle-on" : "text-white/55 hover:text-white",
             )}
           >
             {option.label}
@@ -503,8 +527,9 @@ function Segmented<T extends string>({
 }
 
 /**
- * The extra filters as a dialog: account and category chips, an amount
- * range, then Clear and a white "Show N results" that closes it.
+ * The extra filters, in the same glass sheet as the add/edit forms: account
+ * and category chips in their own groups, the amount range as two rows, and
+ * one wide "Show N results" that closes it (Clear sits beside it).
  */
 function FiltersDialog({
   open,
@@ -537,14 +562,17 @@ function FiltersDialog({
   onClear: () => void;
   resultCount: number;
 }) {
+  const anyOn = accountId !== null || category !== null || Boolean(minAmount) || Boolean(maxAmount);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       {/* Grid children default to min-width: auto; a long chip row would
-          widen the whole dialog past the screen. */}
-      <DialogContent className="sm:max-w-md [&>*]:min-w-0">
-        <DialogHeader>
-          <DialogTitle>Filters</DialogTitle>
-        </DialogHeader>
+          widen the whole sheet past the screen. */}
+      <DialogContent glass className="[&>*]:min-w-0">
+        <FormHeader
+          icon={<SlidersHorizontal />}
+          title="Filters"
+          hint={`${resultCount} ${resultCount === 1 ? "entry matches" : "entries match"}`}
+        />
 
         {accounts.length > 0 && (
           <FilterGroup label="Account">
@@ -562,7 +590,7 @@ function FiltersDialog({
                 ) : (
                   <AccountIcon account={account} className="size-3.5 opacity-70" />
                 )}
-                {account.name}
+                <span>{account.name}</span>
               </FilterChip>
             ))}
           </FilterGroup>
@@ -575,35 +603,43 @@ function FiltersDialog({
             </FilterChip>
             {categories.map((label) => (
               <FilterChip key={label} active={category === label} onClick={() => onCategory(label)}>
-                {label}
+                <span>{label}</span>
               </FilterChip>
             ))}
           </FilterGroup>
         )}
 
-        <div className="flex flex-col gap-2">
-          <p className="text-[10.5px] tracking-[0.06em] text-white/45 uppercase">Amount</p>
-          <div className="flex items-center gap-2">
-            <AmountField label="Minimum amount" placeholder="Min" value={minAmount} onChange={onMin} />
-            <span className="text-xs text-white/40">to</span>
-            <AmountField label="Maximum amount" placeholder="Any" value={maxAmount} onChange={onMax} />
-          </div>
-        </div>
+        <FormGroup>
+          <FormRow label="At least" htmlFor="filter-min" placeholder={!minAmount}>
+            <AmountField id="filter-min" placeholder="Any" value={minAmount} onChange={onMin} />
+          </FormRow>
+          <FormRow label="At most" htmlFor="filter-max" placeholder={!maxAmount}>
+            <AmountField id="filter-max" placeholder="Any" value={maxAmount} onChange={onMax} />
+          </FormRow>
+        </FormGroup>
 
-        <div className="grid grid-cols-[1fr_1.6fr] gap-2 pt-1">
-          <Button variant="outline" size="lg" onClick={onClear}>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onClear}
+            disabled={!anyOn}
+            className="press mt-1 h-[3.25rem] shrink-0 rounded-full px-5 text-sm text-white/70 ring-1 ring-white/12 ring-inset hover:text-white disabled:opacity-40"
+          >
             Clear
-          </Button>
-          <Button size="lg" onClick={() => onOpenChange(false)}>
+          </button>
+          <FormSubmit type="button" icon={false} className="flex-1" onClick={() => onOpenChange(false)}>
             Show {resultCount} {resultCount === 1 ? "result" : "results"}
-          </Button>
+          </FormSubmit>
         </div>
       </DialogContent>
     </Dialog>
   );
 }
 
-/** A labelled group of filter chips: one sideways row, or wrapping. */
+/**
+ * A labelled group of filter chips in a glass panel: one sideways row, or
+ * wrapping (with its own scroll when long).
+ */
 function FilterGroup({
   label,
   wrap = false,
@@ -614,12 +650,12 @@ function FilterGroup({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex min-w-0 flex-col gap-2">
-      <p className="text-[10.5px] tracking-[0.06em] text-white/45 uppercase">{label}</p>
+    <div className="flex min-w-0 flex-col gap-2.5 rounded-[1.25rem] bg-white/6 py-3 ring-1 ring-white/7 ring-inset">
+      <p className="px-3.5 text-sm text-white/60">{label}</p>
       {wrap ? (
-        <div className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto">{children}</div>
+        <div className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto px-3.5">{children}</div>
       ) : (
-        <div className="-mx-6 overflow-x-auto px-6 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="overflow-x-auto px-3.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <div className="flex w-max gap-1.5">{children}</div>
         </div>
       )}
@@ -645,7 +681,7 @@ function FilterChip({
         "press flex h-8 max-w-52 items-center gap-1.5 rounded-full px-3 text-[12.5px] [&>span:last-child]:truncate",
         active
           ? "toggle-on"
-          : "bg-white/5 text-white/70 ring-1 ring-white/7 ring-inset hover:text-white",
+          : "bg-black/20 text-white/70 ring-1 ring-white/7 ring-inset hover:text-white",
       )}
     >
       {children}
@@ -653,30 +689,29 @@ function FilterChip({
   );
 }
 
-/** A small ৳ amount box for the range filter, with the phone's number pad. */
+/** A ৳ amount on the right of a filter row, with the phone's number pad. */
 function AmountField({
-  label,
+  id,
   placeholder,
   value,
   onChange,
 }: {
-  label: string;
+  id: string;
   placeholder: string;
   value: string;
   onChange: (raw: string) => void;
 }) {
   return (
-    <label className="flex h-11 min-w-0 flex-1 items-center gap-1 rounded-[0.9rem] bg-white/5 px-3 text-sm tabular-nums ring-1 ring-white/7 ring-inset focus-within:ring-[#f0956a]/40">
-      <span className="text-white/40">৳</span>
-      <input
-        type="text"
+    <span className="flex min-w-0 items-center justify-end gap-1 tabular-nums">
+      {value && <span className="text-white/40">৳</span>}
+      <FormRowInput
+        id={id}
         inputMode="decimal"
-        aria-label={label}
         placeholder={placeholder}
         value={formatAmount(value)}
         onChange={(event) => onChange(sanitizeAmount(event.target.value))}
-        className="min-w-0 flex-1 bg-transparent text-white outline-none placeholder:text-white/35"
+        className="w-28"
       />
-    </label>
+    </span>
   );
 }
