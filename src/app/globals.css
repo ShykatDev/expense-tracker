@@ -723,6 +723,40 @@ html.app-loading .reveal-nav {
  * buttons where 4% would be invisible. Colour changes keep their own,
  * calmer timing.
  */
+/*
+ * The app's full height. 100dvh, plus --app-gap: the band iOS can leave
+ * under a home-screen app when it reports the viewport short by the status
+ * bar's height (measured by <AppViewport />; 0 everywhere else).
+ */
+@utility h-app {
+  height: calc(100dvh + var(--app-gap, 0px));
+}
+@utility min-h-app {
+  min-height: calc(100dvh + var(--app-gap, 0px));
+}
+
+/* While stretched past the reported viewport, the document must not scroll
+   by the difference: pages scroll inside their own containers anyway. */
+html[data-app-gap],
+html[data-app-gap] body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+/*
+ * The selected state of every toggle, segment and filter chip: warm frosted
+ * glass with a lit top edge and white text, instead of a solid white pill
+ * that glared against the dark ember UI.
+ */
+@utility toggle-on {
+  background-color: rgb(255 217 196 / 0.16);
+  color: #fff;
+  box-shadow:
+    inset 0 0 0 1px rgb(255 200 170 / 0.22),
+    inset 0 1px 0 rgb(255 220 200 / 0.28),
+    0 6px 16px -8px rgb(0 0 0 / 0.7);
+}
+
 @utility press {
   --press-to: 0.96;
   --press-dur: 420ms;

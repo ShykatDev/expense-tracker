@@ -232,7 +232,7 @@ export function AffordCheckDialog({
                 onClick={() => setCategoryLabel(selected ? null : category.label)}
                 className={cn(
                   "press flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs",
-                  selected ? "bg-white text-black" : "bg-white/8 text-white/75 hover:bg-white/12",
+                  selected ? "toggle-on" : "bg-white/8 text-white/75 hover:bg-white/12",
                 )}
               >
                 <Icon className="size-3.5" />

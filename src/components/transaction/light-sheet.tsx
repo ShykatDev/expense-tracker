@@ -56,7 +56,7 @@ export function LightSheet({
         aria-label={title}
         tabIndex={-1}
         className={cn(
-          "absolute inset-x-0 bottom-0 mx-auto flex max-h-[80dvh] flex-col rounded-t-[2rem] md:max-w-md bg-[radial-gradient(90%_55%_at_100%_0%,rgba(217,83,26,0.20),transparent_70%),linear-gradient(180deg,#1a110d_0%,#0e0907_55%,#090605_100%)] text-white shadow-[inset_0_1px_0_0_rgba(255,200,170,0.16),0_-20px_60px_-20px_rgba(0,0,0,0.85)] outline-none",
+          "absolute inset-x-0 bottom-[max(var(--keyboard-inset,0px),calc(0px-var(--app-gap,0px)))] mx-auto flex max-h-[calc(80dvh-var(--keyboard-inset,0px))] flex-col rounded-t-[2rem] md:max-w-md bg-[radial-gradient(90%_55%_at_100%_0%,rgba(217,83,26,0.20),transparent_70%),linear-gradient(180deg,#1a110d_0%,#0e0907_55%,#090605_100%)] text-white shadow-[inset_0_1px_0_0_rgba(255,200,170,0.16),0_-20px_60px_-20px_rgba(0,0,0,0.85)] outline-none",
           "pb-[max(1.25rem,env(safe-area-inset-bottom))] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
           open ? "translate-y-0" : "translate-y-full",
         )}

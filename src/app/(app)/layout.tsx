@@ -15,7 +15,7 @@ import { BottomNav } from "@/components/layout/bottom-nav";
  */
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
-    <div className="h-dvh w-full overflow-hidden">
+    <div className="h-app w-full overflow-hidden">
       <BalanceSummaryProvider>
         <MonthNavProvider>
           <AppScroller>

@@ -15,7 +15,7 @@ const HOLD_MS = 1500;
  * trigger by accident, but one deliberate gesture instead of typing.
  *
  * Works with touch, mouse and keyboard (hold Space or Enter). The fill is
- * driven by requestAnimationFrame writing a transform straight to the DOM,
+ * driven by requestAnimationFrame writing a clip-path straight to the DOM,
  * so holding doesn't re-render React on every frame.
  */
 export function HoldButton({
@@ -50,8 +50,8 @@ export function HoldButton({
   const setProgress = (value: number, animate: boolean) => {
     const fill = fillRef.current;
     if (!fill) return;
-    fill.style.transition = animate ? "transform 250ms ease-out" : "none";
-    fill.style.transform = `scaleX(${value})`;
+    fill.style.transition = animate ? "clip-path 250ms ease-out" : "none";
+    fill.style.clipPath = `inset(0 ${(1 - value) * 100}% 0 0)`;
   };
 
   const stop = React.useCallback(() => {
@@ -117,24 +117,34 @@ export function HoldButton({
         tone === "amber"
           ? "bg-amber-500/15 text-amber-200 ring-amber-400/30"
           : "bg-rose-500/15 text-rose-200 ring-rose-400/30",
+        // While held, a glow and a brighter ring lift it off the dark
+        // ember glass, so the sweep reads clearly.
+        holding &&
+          (tone === "amber"
+            ? "shadow-[0_0_24px_-4px_rgba(253,224,71,0.55)] ring-yellow-200/70"
+            : "shadow-[0_0_24px_-4px_rgba(251,113,133,0.6)] ring-rose-300/70"),
         className,
       )}
     >
+      {/* The idle label, light on the tinted button. */}
+      <span className="relative flex items-center gap-2 text-center">
+        {icon}
+        {busy ? (busyLabel ?? children) : holding ? holdingLabel : children}
+      </span>
+      {/* The fill sweeps in from the left (revealed with clip-path) and
+          carries its own dark copy of the label, so each part of the text
+          reads against whatever is behind it. */}
       <span
         ref={fillRef}
         aria-hidden="true"
-        // Starting scale set inline: a Tailwind scale class uses the CSS
-        // `scale` property, which would multiply with this transform.
-        style={{ transform: "scaleX(0)" }}
+        style={{ clipPath: "inset(0 100% 0 0)" }}
         className={cn(
-          "absolute inset-0 origin-left",
-          tone === "amber" ? "bg-amber-500" : "bg-rose-500",
-        )}
-      />
-      <span
-        className={cn(
-          "relative flex items-center gap-2",
-          holding && (tone === "amber" ? "text-amber-950" : "text-white"),
+          "absolute inset-0 flex items-center justify-center gap-2 px-5 text-center",
+          // Light and saturated: an amber-500 fill sank into the brown
+          // background behind it.
+          tone === "amber"
+            ? "bg-linear-to-r from-yellow-200 to-amber-300 text-[#2a1600]"
+            : "bg-linear-to-r from-rose-500 to-pink-400 text-white",
         )}
       >
         {icon}

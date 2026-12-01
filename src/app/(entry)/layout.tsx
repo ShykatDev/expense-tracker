@@ -5,7 +5,7 @@
  */
 export default function EntryLayout({ children }: LayoutProps<"/">) {
   return (
-    <div className="relative z-0 flex min-h-dvh flex-col bg-white">
+    <div className="relative z-0 flex min-h-app flex-col bg-white">
       {children}
     </div>
   );

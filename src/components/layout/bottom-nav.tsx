@@ -71,7 +71,7 @@ export function BottomNav() {
       aria-label="Main"
       // Just above the home-indicator area: the inset minus a little, but
       // never closer than 1rem to the edge.
-      className="reveal-nav pointer-events-none fixed inset-x-0 bottom-[max(1rem,calc(env(safe-area-inset-bottom)-0.25rem))] z-40 flex justify-center px-4"
+      className="reveal-nav pointer-events-none fixed inset-x-0 bottom-[calc(max(1rem,calc(env(safe-area-inset-bottom)-0.25rem))-var(--app-gap,0px))] z-40 flex justify-center px-4"
     >
       <div className="relative">
       {/*

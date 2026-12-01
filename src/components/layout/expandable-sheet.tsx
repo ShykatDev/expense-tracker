@@ -269,7 +269,7 @@ export function ExpandableSheet({
     <SheetControlsContext.Provider value={controls}>
     <div
       ref={rootRef}
-      className="reveal-target relative h-dvh overflow-hidden overscroll-none bg-black"
+      className="reveal-target relative h-app overflow-hidden overscroll-none bg-black"
       style={{ "--sheet-p": 0 } as React.CSSProperties}
     >
       {/* The hero. Its background and header row stay; its body fades,

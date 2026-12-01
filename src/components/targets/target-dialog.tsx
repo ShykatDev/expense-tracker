@@ -129,7 +129,7 @@ export function TargetDialog({
                             }}
                             className={cn(
                               "press flex h-8 items-center gap-1.5 rounded-full px-3 text-[12.5px]",
-                              selected ? "bg-white text-[#170905]" : "bg-white/7 text-white/75 hover:text-white",
+                              selected ? "toggle-on" : "bg-white/7 text-white/75 hover:text-white",
                             )}
                           >
                             <category.icon className="size-3.5" />

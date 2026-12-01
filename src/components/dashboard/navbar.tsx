@@ -161,7 +161,7 @@ export function MonthPicker({
                 className={cn(
                   "relative flex h-11 items-center justify-center rounded-2xl text-sm transition-colors disabled:pointer-events-none disabled:text-white/20",
                   isSelected
-                    ? "bg-white font-medium text-black"
+                    ? "toggle-on font-medium"
                     : "text-white/75 hover:bg-white/8 hover:text-white",
                 )}
               >

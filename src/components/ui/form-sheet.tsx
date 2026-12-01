@@ -104,7 +104,7 @@ export function FormRow({
     </span>
   );
   const rowClass =
-    "flex min-h-[3.1rem] w-full items-center gap-3 px-3.5 text-left focus-within:shadow-[inset_2px_0_0_#f07a3a]";
+    "flex min-h-[3.1rem] w-full items-center gap-3 px-3.5 text-left";
   const labelEl = htmlFor ? (
     <label htmlFor={htmlFor} className="shrink-0 text-sm text-white/60">
       {label}
@@ -112,8 +112,10 @@ export function FormRow({
   ) : (
     <span className="shrink-0 text-sm text-white/60">{label}</span>
   );
+  // The focus marker sits on the wrapper, which takes the group's corner
+  // radius when it's the first or last row, so the marker curves with it.
   return (
-    <div>
+    <div className="first:rounded-t-[1.25rem] last:rounded-b-[1.25rem] focus-within:shadow-[inset_1.5px_0_0_rgba(240,122,58,0.85)]">
       {onClick ? (
         <button type="button" onClick={onClick} className={cn("press [--press-to:0.99]", rowClass)}>
           {labelEl}
@@ -130,14 +132,20 @@ export function FormRow({
   );
 }
 
-/** A text input that sits on the right of a `FormRow`. */
+/**
+ * A text input that sits on the right of a `FormRow`. The small right padding
+ * keeps the caret off the last character: right-aligned text otherwise sits
+ * flush against the edge and iOS draws the caret on top of it. Autofill is
+ * off by default so a "Name" row doesn't offer your contact card.
+ */
 export const FormRowInput = React.forwardRef<HTMLInputElement, React.ComponentProps<"input">>(
   function FormRowInput({ className, ...props }, ref) {
     return (
       <input
         ref={ref}
+        autoComplete="off"
         className={cn(
-          "w-full min-w-0 bg-transparent text-right text-sm text-white outline-none placeholder:text-white/35",
+          "w-full min-w-0 bg-transparent pr-1 text-right text-sm text-white outline-none placeholder:text-white/35",
           className,
         )}
         {...props}
@@ -169,8 +177,8 @@ export function FormSegment<T extends string>({
             aria-pressed={on}
             onClick={() => onChange(option.value)}
             className={cn(
-              "press rounded-full px-2.5 py-1.5 text-xs capitalize",
-              on ? "bg-white text-[#170905]" : "text-white/60 hover:text-white",
+              "press rounded-full px-3 py-2 text-xs capitalize transition-colors duration-200",
+              on ? "toggle-on" : "text-white/60 hover:text-white",
             )}
           >
             {option.label}

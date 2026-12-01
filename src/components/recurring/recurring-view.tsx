@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, MoreHorizontal, Pause, Pencil, Play, Plus, Repeat, Trash2 } from "lucide-react";
+import { Check, ChevronDown, MoreHorizontal, Pause, Pencil, Play, Plus, Repeat, Trash2 } from "lucide-react";
 import * as React from "react";
 import { toast } from "@yusufceng1z/ding-react";
 
@@ -80,6 +80,18 @@ function statusChip(rule: RecurringRule, next: RecurringOccurrence | null, now: 
 }
 
 type RuleRow = { rule: RecurringRule; next: RecurringOccurrence | null };
+
+/**
+ * Rules sharing a category, in list order (a group sits where its earliest
+ * member would). Categories with one rule come back as groups of one.
+ */
+function groupByCategory(rows: RuleRow[]) {
+  const groups = new Map<string, RuleRow[]>();
+  for (const row of rows) {
+    groups.set(row.rule.category, [...(groups.get(row.rule.category) ?? []), row]);
+  }
+  return [...groups.entries()].map(([category, members]) => ({ category, rows: members }));
+}
 
 /**
  * The recurring page: what's due this month in the hero with the month's
@@ -285,16 +297,28 @@ export function RecurringView() {
                         </span>
                       </div>
                       <div className="glass-card flex flex-col py-1">
-                        {group.rows.map((row) => (
-                          <RuleRowItem
-                            key={row.rule.id}
-                            row={row}
-                            now={now}
-                            onEdit={() => openEdit(row.rule)}
-                            onTogglePause={() => togglePause(row.rule)}
-                            onDelete={() => handleDelete(row.rule)}
-                          />
-                        ))}
+                        {groupByCategory(group.rows).map((entry) =>
+                          entry.rows.length === 1 ? (
+                            <RuleRowItem
+                              key={entry.rows[0].rule.id}
+                              row={entry.rows[0]}
+                              now={now}
+                              onEdit={() => openEdit(entry.rows[0].rule)}
+                              onTogglePause={() => togglePause(entry.rows[0].rule)}
+                              onDelete={() => handleDelete(entry.rows[0].rule)}
+                            />
+                          ) : (
+                            <CategoryGroup
+                              key={entry.category}
+                              category={entry.category}
+                              rows={entry.rows}
+                              now={now}
+                              onEdit={openEdit}
+                              onTogglePause={togglePause}
+                              onDelete={handleDelete}
+                            />
+                          ),
+                        )}
                       </div>
                     </div>
                   ),
@@ -336,6 +360,7 @@ function RuleRowItem({
   onTogglePause,
   onDelete,
   showDate = false,
+  nested = false,
 }: {
   row: RuleRow;
   now: number;
@@ -344,6 +369,8 @@ function RuleRowItem({
   onDelete?: () => void;
   /** Show the next date instead of the schedule (the "Coming up" card). */
   showDate?: boolean;
+  /** Inside a category group: no icon, and the note leads instead of the category. */
+  nested?: boolean;
 }) {
   const { rule, next } = row;
   const income = rule.type === "income";
@@ -351,18 +378,18 @@ function RuleRowItem({
   const per = rule.frequency === "weekly" ? "/wk" : rule.frequency === "yearly" ? "/yr" : "";
 
   return (
-    <div className={cn("flex items-center gap-2 px-3.5 py-2", rule.paused && "opacity-50")}>
+    <div className={cn("flex items-center gap-2 px-3.5 py-2", nested && "py-1.5 pl-[4.1rem]", rule.paused && "opacity-50")}>
       <button
         type="button"
         onClick={onEdit}
         aria-label={`Edit ${rule.category}`}
         className="press [--press-to:0.98] flex min-w-0 flex-1 items-center gap-3 py-0.5 text-left"
       >
-        <RecurringCategoryIcon type={rule.type} category={rule.category} className="rounded-xl" />
+        {!nested && <RecurringCategoryIcon type={rule.type} category={rule.category} className="rounded-xl" />}
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[13.5px] text-white">
-            {rule.category}
-            {rule.note && <span className="text-white/45"> · {rule.note}</span>}
+            {nested ? rule.note || rule.category : rule.category}
+            {!nested && rule.note && <span className="text-white/45"> · {rule.note}</span>}
           </span>
           <span className="block truncate text-xs text-white/45">
             {showDate && next
@@ -394,6 +421,99 @@ function RuleRowItem({
       </button>
       {onTogglePause && onDelete && (
         <RuleMenu label={rule.category} paused={rule.paused} onEdit={onEdit} onTogglePause={onTogglePause} onDelete={onDelete} />
+      )}
+    </div>
+  );
+}
+
+/**
+ * Several rules in one category, folded into a single row: the category,
+ * how many and what they are, the monthly total and the soonest chip. Tap
+ * to open it; each rule then gets its own row to edit, pause or delete.
+ */
+function CategoryGroup({
+  category,
+  rows,
+  now,
+  onEdit,
+  onTogglePause,
+  onDelete,
+}: {
+  category: string;
+  rows: RuleRow[];
+  now: number;
+  onEdit: (rule: RecurringRule) => void;
+  onTogglePause: (rule: RecurringRule) => void;
+  onDelete: (rule: RecurringRule) => void;
+}) {
+  const [open, setOpen] = React.useState(false);
+  const type = rows[0].rule.type;
+  const income = type === "income";
+  const active = rows.filter((row) => !row.rule.paused);
+  const total = active.reduce((sum, row) => sum + monthlyEquivalent(row.rule), 0);
+  const mixed = active.some((row) => row.rule.frequency !== "monthly");
+  // Rows are already sorted soonest first, paused last.
+  const chip = statusChip(rows[0].rule, rows[0].next, now);
+  const names = rows.map((row) => row.rule.note || shortSchedule(row.rule)).join(", ");
+
+  return (
+    <div className={cn("flex flex-col", active.length === 0 && "opacity-50")}>
+      <div className="flex items-center gap-2 px-3.5 py-2">
+        <button
+          type="button"
+          onClick={() => setOpen((value) => !value)}
+          aria-expanded={open}
+          aria-label={`${category}, ${rows.length} recurring`}
+          className="press [--press-to:0.98] flex min-w-0 flex-1 items-center gap-3 py-0.5 text-left"
+        >
+          <span className="relative shrink-0">
+            <RecurringCategoryIcon type={type} category={category} className="rounded-xl" />
+            <span className="absolute -right-1 -bottom-1 flex size-[1.1rem] items-center justify-center rounded-full bg-[#2a120a] text-[9.5px] font-medium tabular-nums text-[#f9b48c] ring-1 ring-[#f0956a]/40">
+              {rows.length}
+            </span>
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[13.5px] text-white">{category}</span>
+            <span className="block truncate text-xs text-white/45">{names}</span>
+          </span>
+          <span className="shrink-0 text-right">
+            <span className={cn("block text-[13px] font-medium tabular-nums", income ? "text-emerald-300" : "text-white")}>
+              {income && "+"}
+              {formatCurrency(Math.round(total))}
+              {mixed && <span className="text-[11px] font-normal text-white/40">/mo</span>}
+            </span>
+            <span
+              className={cn(
+                "mt-0.5 inline-block rounded-full px-2 py-px text-[10.5px] whitespace-nowrap",
+                chip.tone === "late"
+                  ? "bg-[#f58cb4]/12 text-[#f58cb4]"
+                  : chip.tone === "soon"
+                    ? "bg-[#d9531a]/14 text-[#f9b48c]"
+                    : "bg-white/7 text-white/55",
+              )}
+            >
+              {chip.text}
+            </span>
+          </span>
+          <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center text-white/45">
+            <ChevronDown className={cn("size-4 transition-transform duration-200", open && "rotate-180")} />
+          </span>
+        </button>
+      </div>
+      {open && (
+        <div className="relative pb-1 before:absolute before:top-0 before:bottom-3 before:left-[2.6rem] before:w-px before:bg-white/10">
+          {rows.map((row) => (
+            <RuleRowItem
+              key={row.rule.id}
+              row={row}
+              now={now}
+              nested
+              onEdit={() => onEdit(row.rule)}
+              onTogglePause={() => onTogglePause(row.rule)}
+              onDelete={() => onDelete(row.rule)}
+            />
+          ))}
+        </div>
       )}
     </div>
   );
@@ -439,10 +559,21 @@ function RuleMenu({
   );
 }
 
+type ScheduleItem = RecurringOccurrence & { handled: boolean };
+
+/** Days 1–15 and 16–end: the two halves the timeline can split into. */
+const HALF = 15;
+/** The shortest stretch a range is drawn over, so a lone dot isn't stretched across the card. */
+const MIN_SPAN = 6;
+
 /**
- * The hero card: this month's payments on one line. Handled bills are
- * filled ember, ones still to pay are outlined, income is neutral, and a
- * white tick marks today. Bills and income per month sit above it.
+ * The hero card: this month's payments on a line. The line only runs as far
+ * as it needs to: up to the last scheduled day when that's within the first
+ * half of the month, otherwise split into 1–15 and 16–end with one half
+ * open and the other folded to a small tab (tap it to swap). Handled bills
+ * are filled ember, ones still to pay are outlined, income is neutral, a
+ * day with several entries shows its count in the dot, and a white tick
+ * marks today.
  */
 function ScheduleCard({
   schedule,
@@ -452,7 +583,7 @@ function ScheduleCard({
   income,
   nextUp,
 }: {
-  schedule: (RecurringOccurrence & { handled: boolean })[];
+  schedule: ScheduleItem[];
   bounds: { start: number; end: number; days: number };
   now: number;
   bills: number;
@@ -461,14 +592,32 @@ function ScheduleCard({
   nextUp: RecurringOccurrence | null;
 }) {
   const today = new Date(now).getDate();
-  const position = (day: number) => 3 + ((day - 1) / Math.max(1, bounds.days - 1)) * 94;
   const monthShort = new Date(now).toLocaleDateString("en-US", { month: "short" });
-  // One marker per day; a day with several entries shows its count.
-  const byDay = new Map<number, (typeof schedule)[number][]>();
-  for (const occurrence of schedule) {
-    const day = new Date(occurrence.dueDate).getDate();
-    byDay.set(day, [...(byDay.get(day) ?? []), occurrence]);
-  }
+
+  const byDay = React.useMemo(() => {
+    const map = new Map<number, ScheduleItem[]>();
+    for (const occurrence of schedule) {
+      const day = new Date(occurrence.dueDate).getDate();
+      map.set(day, [...(map.get(day) ?? []), occurrence]);
+    }
+    return map;
+  }, [schedule]);
+
+  const lastDay = Math.max(today, ...byDay.keys());
+  const split = lastDay > HALF;
+  const ranges: [number, number][] = split
+    ? [
+        [1, HALF],
+        [HALF + 1, Math.min(bounds.days, Math.max(lastDay, HALF + MIN_SPAN))],
+      ]
+    : [[1, Math.min(bounds.days, Math.max(lastDay, MIN_SPAN))]];
+
+  // Open the half with what's still to pay; today's half if it's all done.
+  const pendingDays = [...byDay.entries()].filter(([, items]) => items.some((o) => !o.handled)).map(([d]) => d);
+  const firstPending = pendingDays.filter((d) => d >= today).sort((a, b) => a - b)[0];
+  const defaultHalf = (firstPending ?? today) > HALF ? 1 : 0;
+  const [picked, setPicked] = React.useState<number | null>(null);
+  const open = split ? (picked ?? defaultHalf) : 0;
 
   return (
     <HeroCard>
@@ -479,26 +628,73 @@ function ScheduleCard({
           {income > 0 && ` · Income ৳${formatCompactNumber(Math.round(income))}`}
         </p>
       </div>
-      <div className="relative mt-3 h-11" role="list" aria-label="This month's schedule">
-        <span className="absolute inset-x-0 top-[1.85rem] h-0.5 rounded-full bg-white/12">
+      {byDay.size === 0 ? (
+        <p className="mt-4 mb-2 truncate text-center text-[11px] text-white/55">
+          Nothing scheduled this month
+          {nextUp &&
+            ` · next: ${nextUp.category} on ${new Date(nextUp.dueDate).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`}
+        </p>
+      ) : (
+        <div className="mt-3 flex gap-2" role="list" aria-label="This month's schedule">
+          {ranges.map((range, index) =>
+            index === open ? (
+              <TimelineRange
+                key={index}
+                range={range}
+                byDay={byDay}
+                today={today}
+                monthShort={monthShort}
+              />
+            ) : (
+              <FoldedRange
+                key={index}
+                range={range}
+                byDay={byDay}
+                today={today}
+                monthShort={monthShort}
+                onOpen={() => setPicked(index)}
+              />
+            ),
+          )}
+        </div>
+      )}
+    </HeroCard>
+  );
+}
+
+/** One stretch of days, drawn full width with a label and dot per day. */
+function TimelineRange({
+  range: [from, to],
+  byDay,
+  today,
+  monthShort,
+}: {
+  range: [number, number];
+  byDay: Map<number, ScheduleItem[]>;
+  today: number;
+  monthShort: string;
+}) {
+  const position = (day: number) => 5 + ((day - from) / Math.max(1, to - from)) * 90;
+  const fill = today < from ? 0 : today > to ? 100 : position(today);
+  const days = [...byDay.entries()].filter(([day]) => day >= from && day <= to);
+
+  return (
+    <div className="min-w-0 flex-1">
+      <div className="relative h-12">
+        <span className="absolute inset-x-0 top-[2.05rem] h-0.5 rounded-full bg-white/12">
           <i
             className="absolute inset-y-0 left-0 rounded-full bg-linear-to-r from-[#6e1f08] to-[#f07a3a]"
-            style={{ width: `${position(today)}%` }}
+            style={{ width: `${fill}%` }}
           />
         </span>
-        <span
-          aria-hidden="true"
-          className="absolute top-[1.45rem] h-3.5 w-0.5 -translate-x-1/2 rounded-full bg-white"
-          style={{ left: `${position(today)}%` }}
-        />
-        {byDay.size === 0 && (
-          <p className="absolute inset-x-0 top-0 truncate text-center text-[11px] text-white/55">
-            Nothing scheduled this month
-            {nextUp &&
-              ` · next: ${nextUp.category} on ${new Date(nextUp.dueDate).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`}
-          </p>
+        {today >= from && today <= to && (
+          <span
+            aria-hidden="true"
+            className="absolute top-[1.6rem] h-3.5 w-0.5 -translate-x-1/2 rounded-full bg-white"
+            style={{ left: `${position(today)}%` }}
+          />
         )}
-        {[...byDay.entries()].map(([day, items]) => {
+        {days.map(([day, items]) => {
           const income = items.every((o) => o.type === "income");
           const paid = items.every((o) => o.handled);
           return (
@@ -506,36 +702,89 @@ function ScheduleCard({
               key={day}
               role="listitem"
               aria-label={`${day} ${monthShort}: ${items.map((o) => o.category).join(", ")}${paid ? ", done" : ""}`}
-              className="absolute top-0 flex -translate-x-1/2 flex-col items-center gap-1"
+              className="absolute top-0 flex h-12 -translate-x-1/2 flex-col items-center"
               style={{ left: `${position(day)}%` }}
             >
-              <span className="text-[10px] leading-none tabular-nums text-white/65">
-                {day}
-                {items.length > 1 && <span className="text-white/40">·{items.length}</span>}
-              </span>
+              <span className="text-[10px] leading-none tabular-nums text-white/65">{day}</span>
               <i
                 className={cn(
-                  "mt-[0.55rem] size-2.5 rounded-full shadow-[0_0_0_3px_rgba(16,6,3,0.7)]",
+                  "absolute top-[2.1rem] flex -translate-y-1/2 items-center justify-center rounded-full text-[8.5px] font-medium not-italic tabular-nums shadow-[0_0_0_3px_rgba(16,6,3,0.7)]",
+                  items.length > 1 ? "size-4" : "size-2.5",
                   income
                     ? paid
-                      ? "bg-white/70"
-                      : "bg-transparent ring-[1.5px] ring-white/70 ring-inset"
+                      ? "bg-white/70 text-[#170905]"
+                      : "bg-[#170905] text-white/80 ring-[1.5px] ring-white/70 ring-inset"
                     : paid
-                      ? "bg-[#f07a3a]"
-                      : "bg-transparent ring-[1.5px] ring-[#f5a37a] ring-inset",
+                      ? "bg-[#f07a3a] text-[#170905]"
+                      : "bg-[#170905] text-[#f9b48c] ring-[1.5px] ring-[#f5a37a] ring-inset",
                 )}
-              />
+              >
+                {items.length > 1 && items.length}
+              </i>
             </span>
           );
         })}
       </div>
-      <div className="mt-1 flex justify-between text-[10px] text-white/45" aria-hidden="true">
-        <span>1 {monthShort}</span>
+      <div className="mt-0.5 flex justify-between text-[10px] text-white/45" aria-hidden="true">
         <span>
-          {bounds.days} {monthShort}
+          {from} {monthShort}
+        </span>
+        <span>
+          {to} {monthShort}
         </span>
       </div>
-    </HeroCard>
+    </div>
+  );
+}
+
+/** The other half, folded to a small tab with a mini line; tap to open it. */
+function FoldedRange({
+  range: [from, to],
+  byDay,
+  today,
+  monthShort,
+  onOpen,
+}: {
+  range: [number, number];
+  byDay: Map<number, ScheduleItem[]>;
+  today: number;
+  monthShort: string;
+  onOpen: () => void;
+}) {
+  const position = (day: number) => 10 + ((day - from) / Math.max(1, to - from)) * 80;
+  const days = [...byDay.entries()].filter(([day]) => day >= from && day <= to);
+  const count = days.reduce((sum, [, items]) => sum + items.length, 0);
+  const done = today > to;
+
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-label={`Show ${from}–${to} ${monthShort}, ${count} ${count === 1 ? "entry" : "entries"}`}
+      className="press [--press-to:0.96] flex w-[4.25rem] shrink-0 flex-col items-center justify-between rounded-2xl bg-white/6 px-2 py-2 ring-1 ring-white/8 ring-inset"
+    >
+      <span className="text-[10px] leading-none tabular-nums text-white/65">
+        {from}–{to}
+      </span>
+      <span className="relative my-2 h-2 w-full">
+        <span className={cn("absolute inset-x-0 top-1/2 h-px -translate-y-1/2", done ? "bg-[#f07a3a]/60" : "bg-white/15")} />
+        {days.map(([day, items]) => (
+          <i
+            key={day}
+            className={cn(
+              "absolute top-1/2 size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full",
+              items.every((o) => o.handled)
+                ? items.every((o) => o.type === "income") ? "bg-white/70" : "bg-[#f07a3a]"
+                : "bg-[#170905] ring-1 ring-[#f5a37a]",
+            )}
+            style={{ left: `${position(day)}%` }}
+          />
+        ))}
+      </span>
+      <span className="text-[10px] leading-none text-white/45">
+        {count} {count === 1 ? "item" : "items"}
+      </span>
+    </button>
   );
 }
 

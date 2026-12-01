@@ -288,6 +288,23 @@ export function estimateGoalDates(
   return estimates;
 }
 
+/**
+ * Where a goal sits on a timeline, in months from now: its estimate when
+ * there is one, otherwise the target date the user set (so goals still line
+ * up before a full month has been logged). `byDate` marks the fallback.
+ * Null when there's neither.
+ */
+export function goalTimelineMonths(
+  estimate: GoalEstimate | undefined,
+  targetDate: number | undefined,
+  now = Date.now(),
+): { months: number; byDate: boolean } | null {
+  if (estimate?.kind === "ready") return { months: 0, byDate: false };
+  if (estimate?.kind === "eta") return { months: estimate.months, byDate: false };
+  if (targetDate) return { months: Math.max(0, (targetDate - now) / AVERAGE_MONTH_MS), byDate: true };
+  return null;
+}
+
 /** "under a month", "~4 months", "~2.5 years", "50+ years". */
 export function formatEstimateDuration(months: number) {
   if (months < 1) return "under a month";
@@ -304,8 +321,8 @@ export function formatEstimateDuration(months: number) {
 /**
  * How far off a goal is, from its estimated date: short term within two
  * months, mid term within six, long term within a year, and next year beyond
- * that. A goal savings already cover is short term. "unknown" when there is
- * no estimate to go on.
+ * that. A goal savings already cover is short term. Without an estimate the
+ * goal's target date is used; "unknown" when there's neither.
  */
 export type GoalHorizon = "short" | "mid" | "long" | "next-year" | "unknown";
 
@@ -313,13 +330,13 @@ const SHORT_TERM_MONTHS = 2;
 const MID_TERM_MONTHS = 6;
 const LONG_TERM_MONTHS = 12;
 
-export function goalHorizon(estimate: GoalEstimate | undefined): GoalHorizon {
-  if (!estimate) return "unknown";
-  if (estimate.kind === "ready") return "short";
-  if (estimate.kind !== "eta") return "unknown";
-  if (estimate.months <= SHORT_TERM_MONTHS) return "short";
-  if (estimate.months <= MID_TERM_MONTHS) return "mid";
-  if (estimate.months <= LONG_TERM_MONTHS) return "long";
+export function goalHorizon(estimate: GoalEstimate | undefined, targetDate?: number): GoalHorizon {
+  // No pace yet: fall back to the goal's own target date, if it has one.
+  const placed = goalTimelineMonths(estimate, targetDate);
+  if (!placed) return "unknown";
+  if (placed.months <= SHORT_TERM_MONTHS) return "short";
+  if (placed.months <= MID_TERM_MONTHS) return "mid";
+  if (placed.months <= LONG_TERM_MONTHS) return "long";
   return "next-year";
 }
 

@@ -287,6 +287,7 @@ export function GoalDialog({
               onChange={setAmount}
               onSubmit={handleSubmit}
               label="Target price"
+              autoFocus={mode === "create"}
               className="text-[3rem]/none font-light tracking-[-0.035em]"
             />
           </FormAmount>
@@ -298,7 +299,6 @@ export function GoalDialog({
                 value={label}
                 maxLength={MAX_LABEL_LENGTH}
                 placeholder="e.g. PS5"
-                autoFocus={mode === "create"}
                 onChange={(event) => setLabel(event.target.value)}
               />
             </FormRow>

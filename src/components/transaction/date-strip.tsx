@@ -80,7 +80,7 @@ export function DateStrip({
               className={cn(
                 "press flex h-16 w-14 flex-col items-center justify-center gap-0.5 rounded-2xl",
                 isSelected
-                  ? "bg-white text-[#170905]"
+                  ? "toggle-on"
                   : "bg-white/[0.04] text-white hover:bg-white/8",
               )}
               aria-label={day.toLocaleDateString("en-US", {
@@ -96,7 +96,7 @@ export function DateStrip({
               <span
                 className={cn(
                   "text-xs leading-none lowercase",
-                  isSelected ? "text-[#170905]/60" : "text-white/45",
+                  isSelected ? "text-white/70" : "text-white/45",
                 )}
               >
                 {day.toLocaleDateString("en-US", { weekday: "short" })}

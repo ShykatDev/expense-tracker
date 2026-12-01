@@ -169,6 +169,7 @@ export function AccountDialog({
               onChange={setOpening}
               onSubmit={handleSubmit}
               label="Opening balance"
+              autoFocus={!initial}
               className="text-[3rem]/none font-light tracking-[-0.035em]"
             />
           </FormAmount>
@@ -255,7 +256,7 @@ export function AccountDialog({
                         aria-pressed={kind === option.value}
                         className={cn(
                           "press flex h-8 items-center gap-1.5 rounded-full px-3 text-[12.5px]",
-                          kind === option.value ? "bg-white text-[#170905]" : "bg-white/7 text-white/75 hover:text-white",
+                          kind === option.value ? "toggle-on" : "bg-white/7 text-white/75 hover:text-white",
                         )}
                       >
                         <option.icon className="size-3.5" />

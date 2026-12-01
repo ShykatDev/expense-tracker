@@ -278,7 +278,7 @@ export function RecurringRuleDialog({
                             onClick={() => pickCategory(option.label)}
                             className={cn(
                               "press flex h-8 items-center gap-1.5 rounded-full px-3 text-[12.5px]",
-                              selected ? "bg-white text-[#170905]" : "bg-white/7 text-white/75 hover:text-white",
+                              selected ? "toggle-on" : "bg-white/7 text-white/75 hover:text-white",
                             )}
                           >
                             <Icon className="size-3.5" />
@@ -371,7 +371,7 @@ export function RecurringRuleDialog({
                               onClick={() => setDayOfMonth(day)}
                               className={cn(
                                 "flex h-9 items-center justify-center rounded-full text-sm tabular-nums transition-colors",
-                                day === dayOfMonth ? "bg-white text-[#170905]" : "text-white/75 hover:bg-white/8",
+                                day === dayOfMonth ? "toggle-on" : "text-white/75 hover:bg-white/8",
                               )}
                             >
                               {day}

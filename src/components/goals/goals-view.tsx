@@ -61,6 +61,7 @@ import {
   daysUntil,
   estimateGoalDates,
   formatEstimateDuration,
+  goalTimelineMonths,
   goalHorizon,
   goalPriceDelta,
   GOAL_HORIZONS,
@@ -167,7 +168,7 @@ export function GoalsView() {
       GOAL_HORIZONS.map((horizon) => ({
         ...horizon,
         rows: activeRows.filter(
-          (row) => goalHorizon(estimates.get(row.goal.id)) === horizon.value,
+          (row) => goalHorizon(estimates.get(row.goal.id), row.goal.targetDate) === horizon.value,
         ),
       })).filter((group) => group.rows.length > 0),
     [activeRows, estimates],
@@ -316,8 +317,10 @@ export function GoalsView() {
               </div>
             }
           >
-            {activeCount > 0 && (
+            {activeCount > 0 ? (
               <GoalQueueCard rows={activeRows} estimates={estimates} pace={pace} />
+            ) : (
+              isLoaded && <EmptyQueueCard />
             )}
           </AppHero>
         }
@@ -388,12 +391,12 @@ export function GoalsView() {
                             className={cn(
                               "press flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs capitalize",
                               on
-                                ? "bg-white text-[#170905]"
+                                ? "toggle-on"
                                 : "bg-white/5 text-white/60 ring-1 ring-white/6 ring-inset hover:text-white",
                             )}
                           >
                             {option.label}
-                            <span className={cn("text-[11px] tabular-nums", on ? "text-[#170905]/55" : "text-white/35")}>
+                            <span className={cn("text-[11px] tabular-nums", on ? "text-white/60" : "text-white/35")}>
                               {filterCounts[option.value]}
                             </span>
                           </button>
@@ -974,10 +977,28 @@ function GoalMenu({
 
 type GoalRow = { goal: Goal; funded: boolean; progress: number };
 
+/** Months in each half of the queue's timeline. */
+const QUEUE_HALF = 6;
+/** The furthest the timeline reaches; goals beyond it sit at the end. */
+const QUEUE_MAX = 24;
+
+/** `byDate`: placed by its target date because there's no saving pace yet. */
+type PlacedGoal = { row: GoalRow; months: number; byDate: boolean };
+
+/** "Now", "Jan", "Feb": a month offset from this month as a short label. */
+function monthLabel(offset: number) {
+  if (offset === 0) return "Now";
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth() + offset, 1).toLocaleDateString("en-US", { month: "short" });
+}
+
 /**
  * The hero's frosted card: active goals lined up on a timeline by when
- * they're affordable (in priority order, at the recent saving pace), with
- * the pace and the next goal's date above the track.
+ * they're affordable (in priority order, at the recent saving pace). Like
+ * the recurring schedule, the line only runs as far as it needs: up to the
+ * furthest goal when that's within six months, otherwise split into the
+ * next six months and the six after, one open and the other folded to a
+ * tab (tap it to swap).
  */
 function GoalQueueCard({
   rows,
@@ -988,82 +1009,55 @@ function GoalQueueCard({
   estimates: Map<string, GoalEstimate>;
   pace: SavingsPace | null;
 }) {
-  const placed = rows.flatMap((row) => {
-    const estimate = estimates.get(row.goal.id);
-    if (estimate?.kind === "ready") return [{ row, months: 0 }];
-    if (estimate?.kind === "eta") return [{ row, months: estimate.months }];
-    return [];
+  const placed: PlacedGoal[] = rows.flatMap((row) => {
+    const spot = goalTimelineMonths(estimates.get(row.goal.id), row.goal.targetDate);
+    return spot ? [{ row, ...spot }] : [];
   });
+  const anyByDate = placed.some((p) => p.byDate);
   const unplaced = rows.length - placed.length;
-  // The track spans the furthest goal, at least 3 months and at most 2 years.
-  const span = Math.min(24, Math.max(3, Math.ceil(Math.max(0, ...placed.map((p) => p.months)) + 0.5)));
-  const now = new Date();
-  // Five evenly spaced labels; a month already shown leaves its slot empty.
-  const ticks = [0, 0.25, 0.5, 0.75, 1].map((f, i, all) => {
-    if (f === 0) return "Now";
-    const offset = Math.round(span * f);
-    const prev = i > 1 ? Math.round(span * all[i - 1]) : 0;
-    if (offset === prev) return "";
-    return new Date(now.getFullYear(), now.getMonth() + offset, 1).toLocaleDateString("en-US", {
-      month: "short",
-    });
-  });
+  const furthest = Math.max(0, ...placed.map((p) => p.months));
+  // Whole months, with a little room past the furthest goal.
+  const end = Math.min(QUEUE_MAX, Math.max(1, Math.ceil(furthest + 0.25)));
+  const split = end > QUEUE_HALF;
+  const ranges: [number, number][] = split
+    ? [
+        [0, QUEUE_HALF],
+        [QUEUE_HALF, Math.max(end, QUEUE_HALF + 3)],
+      ]
+    : [[0, end]];
+
   const next = placed.find((p) => p.months > 0);
-  const position = (months: number) => 4 + (months / span) * 92;
-  const readyEdge = Math.max(0, ...placed.filter((p) => p.months === 0).map(() => position(0)));
+  // Open the half holding the next goal to save for.
+  const defaultHalf = split && next && next.months > QUEUE_HALF ? 1 : 0;
+  const [picked, setPicked] = React.useState<number | null>(null);
+  const open = split ? (picked ?? defaultHalf) : 0;
 
   return (
     <HeroCard>
-
       <div className="flex items-baseline justify-between gap-3">
         <p className="text-[10.5px] tracking-[0.04em] text-white/60 uppercase">Goal queue</p>
         <p className="truncate text-[12.5px] text-white">
           {pace && pace.average > 0
             ? `Pace ৳${formatCompactNumber(pace.average)} / month`
-            : next
-              ? ""
-              : "Log a full month for estimates"}
+            : anyByDate
+              ? "By target date"
+              : next
+                ? ""
+                : "Log a full month for estimates"}
         </p>
       </div>
 
-      <div className="relative mt-3 h-[3.6rem]" role="list" aria-label="Goals by when they're affordable">
-        <span className="absolute inset-x-0 top-[2.55rem] h-0.5 rounded-full bg-white/12">
-          <i
-            className="absolute inset-y-0 left-0 rounded-full bg-linear-to-r from-[#6e1f08] to-[#f07a3a]"
-            style={{ width: `${readyEdge}%` }}
-          />
-        </span>
-        {placed.map(({ row, months }) => (
-          <span
-            key={row.goal.id}
-            role="listitem"
-            aria-label={`${row.goal.label}: ${months === 0 ? "ready now" : formatEstimateDuration(months)}`}
-            className="absolute top-0 flex -translate-x-1/2 flex-col items-center gap-1.5"
-            style={{ left: `${position(months)}%` }}
-          >
-            <span
-              className={cn(
-                "flex size-7 items-center justify-center overflow-hidden rounded-[0.6rem]",
-                months === 0
-                  ? "bg-linear-to-br from-[#f08a4c] to-[#b8400f] text-white shadow-[inset_0_1px_0_rgba(255,230,210,0.45),0_6px_14px_-6px_rgba(217,83,26,0.9)]"
-                  : "bg-white/10 text-white/85 ring-1 ring-white/14 ring-inset",
-              )}
-            >
-              <GoalThumb goal={row.goal} className="size-full" iconClassName="size-3.5" />
-            </span>
-            <span
-              className={cn(
-                "size-[7px] rounded-full shadow-[0_0_0_3px_rgba(16,6,3,0.7)]",
-                months === 0 ? "bg-[#f5a37a]" : "bg-white/60",
-              )}
-            />
-          </span>
-        ))}
-      </div>
-      <div className="mt-1 flex justify-between text-[10px] text-white/45" aria-hidden="true">
-        {ticks.map((tick, index) => (
-          <span key={index}>{tick}</span>
-        ))}
+      <div className="mt-3 flex gap-2" role="list" aria-label="Goals by when they're affordable">
+        {ranges.map((range, index) => {
+          // The last range also takes goals past its end, pinned to it.
+          const last = index === ranges.length - 1;
+          const inRange = placed.filter((p) => p.months >= range[0] && (last || p.months < range[1]));
+          return index === open ? (
+            <QueueRange key={index} range={range} goals={inRange} />
+          ) : (
+            <FoldedQueueRange key={index} range={range} goals={inRange} onOpen={() => setPicked(index)} />
+          );
+        })}
       </div>
       {unplaced > 0 && (
         <p className="mt-1.5 text-[10.5px] text-white/45">
@@ -1071,6 +1065,180 @@ function GoalQueueCard({
         </p>
       )}
     </HeroCard>
+  );
+}
+
+/**
+ * The queue card before there are goals: the same header over a faint,
+ * empty six-month line, so the hero keeps its shape and hints at what
+ * fills it.
+ */
+function EmptyQueueCard() {
+  const ticks = [0, 2, 4, 6];
+  return (
+    <HeroCard>
+      <p className="text-[10.5px] tracking-[0.04em] text-white/60 uppercase">Goal queue</p>
+      <div className="relative mt-3 h-[3.6rem]" aria-hidden="true">
+        <span className="absolute inset-x-0 top-[2.55rem] border-t border-dashed border-white/15" />
+        {[18, 46, 78].map((left) => (
+          <span
+            key={left}
+            className="absolute top-0 flex -translate-x-1/2 flex-col items-center gap-1.5"
+            style={{ left: `${left}%` }}
+          >
+            <span className="size-7 rounded-[0.6rem] border border-dashed border-white/15" />
+            <span className="size-[7px] rounded-full border border-white/20 bg-[#170905]" />
+          </span>
+        ))}
+      </div>
+      <div className="relative mt-1 h-3 text-[10px] text-white/35" aria-hidden="true">
+        {ticks.map((m) => (
+          <span key={m} className="absolute -translate-x-1/2 whitespace-nowrap" style={{ left: `${7 + (m / 6) * 86}%` }}>
+            {monthLabel(m)}
+          </span>
+        ))}
+      </div>
+      <p className="mt-2.5 text-[11.5px] text-white/55">Add a goal to see when you can afford it.</p>
+    </HeroCard>
+  );
+}
+
+/** One stretch of months drawn full width, a goal tile above each spot. */
+function QueueRange({ range: [from, to], goals }: { range: [number, number]; goals: PlacedGoal[] }) {
+  const position = (months: number) => 7 + ((Math.min(months, to) - from) / Math.max(0.0001, to - from)) * 86;
+  const hasReady = goals.some((g) => g.months === 0);
+  // One label per month, thinned out so a long stretch stays readable.
+  const count = to - from;
+  const step = Math.max(1, Math.ceil(count / 6));
+  const ticks: number[] = [];
+  for (let m = from; m <= to; m += step) ticks.push(m);
+  if (ticks[ticks.length - 1] !== to) ticks.push(to);
+  // Goals closer than a tile's width share one spot, in queue order.
+  const clusters: PlacedGoal[][] = [];
+  for (const goal of [...goals].sort((a, b) => a.months - b.months)) {
+    const group = clusters[clusters.length - 1];
+    if (group && position(goal.months) - position(group[0].months) < 10) group.push(goal);
+    else clusters.push([goal]);
+  }
+
+  return (
+    <div className="min-w-0 flex-1">
+      <div className="relative h-[3.6rem]">
+        <span className="absolute inset-x-0 top-[2.55rem] h-0.5 rounded-full bg-white/12">
+          {hasReady && (
+            <i
+              className="absolute inset-y-0 left-0 rounded-full bg-linear-to-r from-[#6e1f08] to-[#f07a3a]"
+              style={{ width: `${position(0)}%` }}
+            />
+          )}
+        </span>
+        {clusters.map((cluster) => {
+          const lead = cluster[0];
+          const shown = cluster.slice(0, 3);
+          return (
+            <span
+              key={lead.row.goal.id}
+              role="listitem"
+              aria-label={cluster
+                .map(({ row, months, byDate }) =>
+                  `${row.goal.label}: ${
+                    byDate
+                      ? `target ${new Date(row.goal.targetDate!).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`
+                      : months === 0
+                        ? "ready now"
+                        : formatEstimateDuration(months)
+                  }`,
+                )
+                .join("; ")}
+              className="absolute top-0 flex -translate-x-1/2 flex-col items-center gap-1.5"
+              style={{ left: `${position(lead.months)}%` }}
+            >
+              {/* Goals landing on the same spot fan out as a small stack. */}
+              <span className="relative flex">
+                {shown.map(({ row, months }, index) => (
+                  <span
+                    key={row.goal.id}
+                    className={cn(
+                      "flex size-7 items-center justify-center overflow-hidden rounded-[0.6rem] shadow-[0_0_0_2px_rgba(16,6,3,0.75)]",
+                      index > 0 && "-ml-3.5",
+                      months === 0
+                        ? "bg-linear-to-br from-[#f08a4c] to-[#b8400f] text-white"
+                        : "bg-[#2a1712] text-white/85 ring-1 ring-white/14 ring-inset",
+                    )}
+                    style={{ zIndex: shown.length - index }}
+                  >
+                    <GoalThumb goal={row.goal} className="size-full" iconClassName="size-3.5" />
+                  </span>
+                ))}
+                {cluster.length > 1 && (
+                  <span className="absolute -top-1.5 -right-2 z-10 flex size-4 items-center justify-center rounded-full bg-[#2a120a] text-[9px] font-medium tabular-nums text-[#f9b48c] ring-1 ring-[#f0956a]/40">
+                    {cluster.length}
+                  </span>
+                )}
+              </span>
+              {/* A hollow dot: placed by the target date, not an estimate. */}
+              <span
+                className={cn(
+                  "size-[7px] rounded-full shadow-[0_0_0_3px_rgba(16,6,3,0.7)]",
+                  lead.months === 0
+                    ? "bg-[#f5a37a]"
+                    : cluster.every((g) => g.byDate)
+                      ? "bg-[#170905] ring-[1.5px] ring-white/60 ring-inset"
+                      : "bg-white/60",
+                )}
+              />
+            </span>
+          );
+        })}
+      </div>
+      <div className="relative mt-1 h-3 text-[10px] text-white/45" aria-hidden="true">
+        {ticks.map((m) => (
+          <span key={m} className="absolute -translate-x-1/2 whitespace-nowrap" style={{ left: `${position(m)}%` }}>
+            {monthLabel(m)}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** The other half, folded to a small tab with a mini line; tap to open it. */
+function FoldedQueueRange({
+  range: [from, to],
+  goals,
+  onOpen,
+}: {
+  range: [number, number];
+  goals: PlacedGoal[];
+  onOpen: () => void;
+}) {
+  const position = (months: number) => 10 + ((Math.min(months, to) - from) / Math.max(0.0001, to - from)) * 80;
+  const span = `${monthLabel(from)}–${monthLabel(to)}`;
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-label={`Show ${span}, ${goals.length} ${goals.length === 1 ? "goal" : "goals"}`}
+      className="press [--press-to:0.96] flex w-[4.25rem] shrink-0 flex-col items-center justify-between rounded-2xl bg-white/6 px-2 py-2 ring-1 ring-white/8 ring-inset"
+    >
+      <span className="text-[10px] leading-none whitespace-nowrap text-white/65">{span}</span>
+      <span className="relative my-2 h-2 w-full">
+        <span className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-white/15" />
+        {goals.map(({ row, months }) => (
+          <i
+            key={row.goal.id}
+            className={cn(
+              "absolute top-1/2 size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full",
+              months === 0 ? "bg-[#f5a37a]" : "bg-white/60",
+            )}
+            style={{ left: `${position(months)}%` }}
+          />
+        ))}
+      </span>
+      <span className="text-[10px] leading-none text-white/45">
+        {goals.length} {goals.length === 1 ? "goal" : "goals"}
+      </span>
+    </button>
   );
 }
 

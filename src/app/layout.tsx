@@ -9,6 +9,8 @@ import { TargetsProvider } from "@/components/targets/targets-provider";
 import { AppToaster } from "@/components/brand/app-toaster";
 import { InstallPromptCapture } from "@/lib/install-prompt";
 import { QueryProvider } from "@/components/providers/query-provider";
+import { AppViewport } from "@/components/providers/app-viewport";
+import { KeyboardInset } from "@/components/providers/keyboard-inset";
 import { ServiceWorkerRegistration } from "@/components/providers/service-worker";
 import { isRemoteData } from "@/server/data-mode";
 import { Analytics } from "@vercel/analytics/next";
@@ -106,6 +108,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <AppToaster />
         <InstallPromptCapture />
         <ServiceWorkerRegistration />
+        <KeyboardInset />
+        <AppViewport />
         {/* Page views for Vercel Web Analytics; does nothing outside Vercel. */}
         <Analytics />
       </body>

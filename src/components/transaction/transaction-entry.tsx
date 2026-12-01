@@ -275,7 +275,7 @@ export function TransactionEntry() {
       data-transaction-entry
       // Calm on purpose: no moving backdrop here, just a near-black ground
       // with one faint ember glow at the top, so the amount leads.
-      className="reveal-target mx-auto flex min-h-dvh w-full flex-col bg-[radial-gradient(120%_40%_at_50%_0%,rgba(217,83,26,0.16),transparent_70%),linear-gradient(#070505,#070505)] text-white md:max-w-[430px] md:border-x md:border-white/6"
+      className="reveal-target mx-auto flex min-h-app w-full flex-col bg-[radial-gradient(120%_40%_at_50%_0%,rgba(217,83,26,0.16),transparent_70%),linear-gradient(#070505,#070505)] text-white md:max-w-[430px] md:border-x md:border-white/6"
     >
       {/* Type toggle, with a quiet way out on the left. */}
       <header className="relative flex items-center justify-center px-5 pt-[max(1.75rem,calc(env(safe-area-inset-top)+1.25rem))]">
@@ -302,8 +302,8 @@ export function TransactionEntry() {
                 aria-pressed={on}
                 onClick={() => handleTypeChange(option.value)}
                 className={cn(
-                  "press h-8 rounded-full text-[13px]",
-                  on ? "bg-white text-[#170905]" : "text-white/60 hover:text-white",
+                  "press h-9 rounded-full text-[13px] transition-colors duration-200",
+                  on ? "toggle-on" : "text-white/60 hover:text-white",
                 )}
               >
                 {option.label}

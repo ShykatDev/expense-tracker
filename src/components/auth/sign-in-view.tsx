@@ -85,7 +85,7 @@ export function SignInView() {
 
   return (
     <main
-      className="reveal-target mx-auto flex min-h-dvh w-full flex-col px-6 md:max-w-[430px] pt-[calc(env(safe-area-inset-top)+4rem)] pb-[calc(env(safe-area-inset-bottom)+2rem)] md:my-6 md:min-h-[calc(100dvh-3rem)] md:rounded-[2rem] md:border md:border-white/10"
+      className="reveal-target mx-auto flex min-h-app w-full flex-col px-6 md:max-w-[430px] pt-[calc(env(safe-area-inset-top)+4rem)] pb-[calc(env(safe-area-inset-bottom)+2rem)] md:my-6 md:min-h-[calc(100dvh-3rem)] md:rounded-[2rem] md:border md:border-white/10"
       style={{ background: BACKGROUND }}
     >
       <div className="flex flex-1 flex-col items-center justify-center text-center">

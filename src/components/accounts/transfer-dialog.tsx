@@ -64,12 +64,12 @@ function AccountChips({
             aria-pressed={selected}
             className={cn(
               "press flex h-8 items-center gap-1.5 rounded-full pr-3 pl-1 text-[12.5px] disabled:opacity-30",
-              selected ? "bg-white text-[#170905]" : "bg-white/7 text-white/75 hover:text-white",
+              selected ? "toggle-on" : "bg-white/7 text-white/75 hover:text-white",
             )}
           >
             <AccountIcon account={account} className="size-6" iconClassName="size-3.5" />
             <span className="max-w-24 truncate">{account.name}</span>
-            <span className={cn("text-[11px] tabular-nums", selected ? "text-[#170905]/50" : "text-white/40")}>
+            <span className={cn("text-[11px] tabular-nums", selected ? "text-white/60" : "text-white/40")}>
               {(balances[account.id] ?? 0) < 0 && "−"}
               {formatCurrency(balances[account.id] ?? 0)}
             </span>

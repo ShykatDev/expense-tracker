@@ -292,9 +292,9 @@ export function HistoryView() {
                       resetPaging();
                     }}
                     className={cn(
-                      "press h-8 rounded-full text-xs",
+                      "press h-9 rounded-full text-xs transition-colors duration-200",
                       on
-                        ? "bg-white text-[#170905]"
+                        ? "toggle-on"
                         : "bg-white/5 text-white/60 ring-1 ring-white/6 ring-inset hover:text-white",
                     )}
                   >
@@ -644,7 +644,7 @@ function FilterChip({
       className={cn(
         "press flex h-8 max-w-52 items-center gap-1.5 rounded-full px-3 text-[12.5px] [&>span:last-child]:truncate",
         active
-          ? "bg-white text-[#170905]"
+          ? "toggle-on"
           : "bg-white/5 text-white/70 ring-1 ring-white/7 ring-inset hover:text-white",
       )}
     >

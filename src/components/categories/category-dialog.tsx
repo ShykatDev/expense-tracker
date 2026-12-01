@@ -91,7 +91,6 @@ export function CategoryDialog({
                 value={label}
                 maxLength={MAX_LABEL_LENGTH}
                 placeholder="e.g. Gym"
-                autoFocus={mode === "create"}
                 onChange={(event) => setLabel(event.target.value)}
               />
             </FormRow>

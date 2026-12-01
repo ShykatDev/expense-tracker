@@ -313,7 +313,7 @@ export function CategoriesView() {
   );
 }
 
-/** Expenses / Income under the hero figure: a white pill on frosted dark. */
+/** Expenses / Income under the hero figure: a soft frosted pill on dark glass. */
 function TypeSwitch({
   value,
   onChange,
@@ -325,7 +325,7 @@ function TypeSwitch({
     <div
       role="group"
       aria-label="Category type"
-      className="mt-3 grid w-52 grid-cols-2 rounded-full bg-black/25 p-[3px] ring-1 ring-white/10 ring-inset"
+      className="mt-3 grid w-56 grid-cols-2 rounded-full bg-black/25 p-1 ring-1 ring-white/10 ring-inset"
     >
       {TYPE_OPTIONS.map((option) => {
         const on = option.value === value;
@@ -336,8 +336,8 @@ function TypeSwitch({
             aria-pressed={on}
             onClick={() => onChange(option.value)}
             className={cn(
-              "press h-7 rounded-full text-xs",
-              on ? "bg-white text-[#170905]" : "text-white/60 hover:text-white",
+              "press h-9 rounded-full text-[13px] transition-colors duration-200",
+              on ? "toggle-on" : "text-white/55 hover:text-white",
             )}
           >
             {option.label}
