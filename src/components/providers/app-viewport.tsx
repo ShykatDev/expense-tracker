@@ -10,10 +10,13 @@ const MAX_GAP = 120;
  * status bar, iOS can report the viewport shorter than the screen by about
  * the status bar's height. `100dvh` and `bottom: 0` then stop short and an
  * empty band shows under the app. Changing units doesn't help, so this
- * measures the shortfall and publishes it as `--app-gap` on <html>; the app
- * frame grows by it and bottom-pinned bars move down by it (see globals.css
- * `.h-app` and friends). In a browser tab, or once iOS reports the full
- * height, it stays 0.
+ * measures the shortfall and publishes it as `--app-gap` on <html>, and the
+ * app frame grows by it (see globals.css `.h-app`) so the band is filled.
+ *
+ * Bottom-pinned bars (the nav, sheets) deliberately stay anchored to the
+ * reported bottom: on a real iPhone the measurement came out larger than
+ * the band, and shifting the nav by it pushed the nav off-screen. Sitting a
+ * little high is the safe failure. In a browser tab it stays 0.
  */
 export function AppViewport() {
   React.useEffect(() => {
