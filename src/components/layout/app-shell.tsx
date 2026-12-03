@@ -35,8 +35,11 @@ export function AppHero({
   label?: string;
   /** The headline figure. */
   value?: React.ReactNode;
-  /** The round "+" on the right. Omit to hide it. */
-  action?: { label: string; onClick: () => void };
+  /**
+   * The round "+" on the right. Omit to hide it. `emphasis` makes it the
+   * ember primary action (Home's "Add transaction") instead of quiet glass.
+   */
+  action?: { label: string; onClick: () => void; emphasis?: boolean };
   showMonthPicker?: boolean;
   /** Small line above `title` beside the mark, e.g. "Good evening". */
   eyebrow?: string;
@@ -53,8 +56,9 @@ export function AppHero({
     <section
       data-hero-root
       // Top padding = the status-bar inset plus a gap, so the header clears
-      // the soft blur iOS draws just below the status bar in standalone mode.
-      className="hero-ground relative isolate overflow-hidden hero-edge rounded-b-[1.9rem] px-3 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-3"
+      // the soft blur iOS draws just below the status bar in standalone mode
+      // (0.75rem left the top of the buttons inside it).
+      className="hero-ground relative isolate overflow-hidden hero-edge rounded-b-[1.9rem] px-3 pt-[calc(env(safe-area-inset-top)+1.25rem)] pb-3"
     >
       <HeroBackdrop variant={backdrop} />
       {/* iOS 26 home-screen apps blur whatever sits under the status bar
@@ -64,7 +68,7 @@ export function AppHero({
           nothing to smear. */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-[calc(env(safe-area-inset-top)+1.5rem)] bg-linear-to-b from-[#0b0403] from-55% to-transparent"
+        className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-[calc(env(safe-area-inset-top)+0.5rem)] bg-linear-to-b from-[#0b0403] from-60% to-transparent"
       />
 
       <header data-hero-header className="relative z-10 flex items-center gap-2.5 px-2">
@@ -95,9 +99,16 @@ export function AppHero({
               type="button"
               aria-label={action.label}
               onClick={action.onClick}
-              className="press press-icon relative flex size-11 shrink-0 items-center justify-center rounded-full bg-white/10 text-white ring-1 ring-white/14 after:absolute after:-inset-1 hover:bg-white/16"
+              className={cn(
+                "press press-icon relative flex size-11 shrink-0 items-center justify-center rounded-full text-white after:absolute after:-inset-1",
+                action.emphasis
+                  ? // Lit ember: a warm gradient with a bright top edge and a
+                    // glow underneath, the one thing on the hero that's filled.
+                    "bg-linear-to-b from-[#ff9d62] via-[#ee6a2e] to-[#c2410c] shadow-[inset_0_1px_0_rgba(255,232,214,0.6),inset_0_0_0_1px_rgba(255,190,150,0.35),0_10px_24px_-8px_rgba(240,106,46,0.85),0_0_0_4px_rgba(240,122,58,0.14)]"
+                  : "bg-white/10 ring-1 ring-white/14 hover:bg-white/16",
+              )}
             >
-              <Plus className="size-[1.3rem]" strokeWidth={1.75} />
+              <Plus className="size-[1.3rem]" strokeWidth={action.emphasis ? 2.25 : 1.75} />
             </button>
           )}
         </div>

@@ -350,6 +350,13 @@ function TypeSwitch({
 
 /** Ember shades for the top categories; everything else is neutral. */
 const SHARE_SHADES = ["#f07a3a", "#c9481a", "#8f2a10", "#5a1a0a"];
+/** The same four shades as dark-to-light gradients, for the bar's segments. */
+const SHARE_GRADIENTS = [
+  "linear-gradient(90deg, #b8400f, #ffa36c)",
+  "linear-gradient(90deg, #8a2a0f, #e2622c)",
+  "linear-gradient(90deg, #5c1b09, #b4461b)",
+  "linear-gradient(90deg, #3d1206, #82301a)",
+];
 
 /**
  * The hero card: where the month went (or came from), as one bar of the
@@ -372,8 +379,10 @@ function ShareCard({
   const others = ranked.slice(4).reduce((sum, [, v]) => sum + v, 0);
   const topShare = total > 0 ? Math.round((top.reduce((sum, [, v]) => sum + v, 0) / total) * 100) : 0;
   const legend = [
-    ...top.map(([label, value], i) => ({ label, value, color: SHARE_SHADES[i] })),
-    ...(others > 0 ? [{ label: "Others", value: others, color: "rgba(255,255,255,0.35)" }] : []),
+    ...top.map(([label, value], i) => ({ label, value, color: SHARE_SHADES[i], fill: SHARE_GRADIENTS[i] })),
+    ...(others > 0
+      ? [{ label: "Others", value: others, color: "rgba(255,255,255,0.35)", fill: "linear-gradient(90deg, rgba(255,255,255,0.22), rgba(255,255,255,0.4))" }]
+      : []),
   ];
 
   return (
@@ -394,9 +403,9 @@ function ShareCard({
         </p>
       ) : (
         <>
-          <div className="mt-3 flex h-2 gap-[3px]" aria-hidden="true">
+          <div className="mt-3 flex h-1.5 gap-[3px]" aria-hidden="true">
             {legend.map((item) => (
-              <i key={item.label} className="rounded-full" style={{ flex: item.value, background: item.color }} />
+              <i key={item.label} className="rounded-full" style={{ flex: item.value, background: item.fill }} />
             ))}
           </div>
           <ul className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-1.5 text-[11px] text-white/65">

@@ -113,7 +113,7 @@ export function DashboardHero({
       eyebrow={hello}
       title={`Your ${monthLong}`}
       showMonthPicker
-      action={{ label: "Add transaction", onClick: () => router.push("/transaction") }}
+      action={{ label: "Add transaction", onClick: () => router.push("/transaction"), emphasis: true }}
       body={<HeroPager pages={pages} />}
     >
       <MonthCard plan={plan} monthAnchor={monthAnchor} />
